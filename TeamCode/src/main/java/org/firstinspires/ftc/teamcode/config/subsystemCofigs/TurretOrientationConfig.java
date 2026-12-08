@@ -11,15 +11,19 @@ public class TurretOrientationConfig {
     // TODO: TEST DIRECTION
     // positive = clockwise(spre dreapta)
     public static final DcMotor.Direction TURRET_ORIENTATION_DIR = DcMotor.Direction.FORWARD;
-    public enum TURRET_ORIENTATION_STATE {
-        IDLE,
+    public enum CALIBRATION_STATE {
         CALIBRATING,
+        CALIBRATED
+    }
+    public static CALIBRATION_STATE DEFAULT_CALIBRATION_STATE = CALIBRATION_STATE.CALIBRATING;
+    public enum TURRET_ORIENTATION_STATE {
+        INITIALIZING,
         ADJUSTING,
         READY
     }
-    public static TURRET_ORIENTATION_STATE DEFALT_TURRET_ORIENTATION_STATE = TURRET_ORIENTATION_STATE.CALIBRATING;
+    public static TURRET_ORIENTATION_STATE DEFAULT_TURRET_ORIENTATION_STATE = TURRET_ORIENTATION_STATE.INITIALIZING;
     // TODO: TUNE PD COEFFICIENTS
-    public static PIDFCoefficients PD_COEFFICIENTS = new PIDFCoefficients(0.0, 0.0, 0.0, 0.0);
+    public static PIDFCoefficients PD_COEFFICIENTS = new PIDFCoefficients(0.001, 0.0, 0.0001, 0.0); // TODO:TUNE
     public static double MAX_CALIBRATION_POWER = 0.1;
     // small enough to not cause damage if calibration goes wrong
     public static double TURRET_ORIENTATION_TOLERANCE = 5.0; // EXAMPLE VALUE
