@@ -1,6 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.revhub.drivetrains.Mecanum;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
@@ -26,32 +30,40 @@ public class Robot {
     public final ShotController shot;
     public final DriveController driver;
 
-    private boolean assistRequested = false;   // transfer spre tureta cat e tinut R2
-    private boolean gateOpenRequested = false; // gate deschis din TeleOp (patrat / cerc)
+    private boolean assistRequested = false;
+    private boolean gateOpenRequested = false;
 
     public Robot(HardwareMap hw, Telemetry telemetry) {
-        follower = Constants.create(hw);
-        localizer = (PinpointLocalizerEx) follower.localizer;
-        intake     = new Intake(hw);
-        transfer   = new Transfer(hw);
-        flywheel   = new Flywheel(hw);
-        ramp       = new FlowerRamp(hw);
-        stopper    = new Stopper(hw);
-        shot       = new ShotController(localizer, flywheel, transfer, ramp);
-        driver     = new DriveController(localizer, follower, telemetry);
+        for (LynxModule hub : hw.getAll(LynxModule.class)) {
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+        }
+
+        localizer = new PinpointLocalizerEx(hw, Constants.localizerConfig);
+        follower  = new Follower(localizer,
+                new Mecanum(hw, Constants.drivetrainConfig),
+                new Foresight(Constants.foresightConfig));
+
+        intake   = new Intake(hw);
+        transfer = new Transfer(hw);
+        flywheel = new Flywheel(hw);
+        ramp     = new FlowerRamp(hw);
+        stopper  = new Stopper(hw);
+        shot     = new ShotController(localizer, flywheel, transfer, ramp);
+        driver   = new DriveController(localizer, follower, telemetry);
     }
 
-    /** Apeleaza din TeleOp inainte de update(). true = transferul duce bilele spre tureta. */
-    public void setAssistRequested(boolean on) { assistRequested = on; }
+    /** Pozitia pe teren: INCH si GRADE (convertit aici in radiani pt Pedro). */
+    public void setPose(double xIn, double yIn, double headingDeg) {
+        follower.setPose(new Pose(xIn, yIn, Math.toRadians(headingDeg)));
+    }
 
-    /** Apeleaza din TeleOp inainte de update(). true = deschide gate-ul (stopper). */
+    public void setAssistRequested(boolean on)   { assistRequested = on; }
     public void setGateOpenRequested(boolean on) { gateOpenRequested = on; }
 
     public void update() {
-        shot.update();                       // decide ce cere flywheel / transfer la tragere
+        follower.update();                   // localizer + Pedro, PRIMUL
+        shot.update();
         transfer.setAssist(assistRequested);
-        intake.update();
-        // stopper: inchis implicit; deschis doar la tragere (R1 / autonomie) sau tinta blocata (patrat / cerc)
         stopper.setOpen(shot.isActive() || gateOpenRequested);
         stopper.update();
         transfer.update();

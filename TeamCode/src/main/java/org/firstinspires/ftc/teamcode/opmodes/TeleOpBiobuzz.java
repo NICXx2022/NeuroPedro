@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
+import org.firstinspires.ftc.teamcode.PoseStorage;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.config.RobotConfig;
-import org.firstinspires.ftc.teamcode.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.utility.ErrorReporter;
 
 /**
  - TeleOp BIOBUZZ. Controler: gamepad1.
@@ -24,26 +26,38 @@ import org.firstinspires.ftc.teamcode.subsystems.Intake;
  -   D-pad Sus/Jos   apasa       = +/- 100 ticks/s viteza flywheel
  -   D-pad Dr/St     apasa       = +/- 25 ticks/s viteza flywheel (reglaj fin)
  */
-@com.qualcomm.robotcore.eventloop.opmode.TeleOp(name = "TeleOp BIOBUZZ", group = "TeleOp")
+@TeleOp(name = "TeleOp BIOBUZZ", group = "TeleOp")
 public class TeleOpBiobuzz extends LinearOpMode {
 
     private Robot robot;
-    private Gamepad g1;
+    private ErrorReporter errors;
     private int target = 0;                 // 0 = tinta 1 (patrat), 1 = tinta 2 (cerc)
     private boolean aimLatched = false;
+    private boolean poseFromAuto = false;
+
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap, telemetry);
-        g1 = gamepad1;
+        errors = new ErrorReporter(telemetry, gamepad1);
+        final Gamepad g1 = gamepad1;
 
+        double[] start = PoseStorage.take();
+        poseFromAuto = start != null;
+        if (!poseFromAuto) {
+            start = new double[]{ RobotConfig.START_X_IN, RobotConfig.START_Y_IN, RobotConfig.START_HEADING_DEG };
+        }
+        robot.setPose(start[0], start[1], start[2]);
         robot.shot.setTarget(RobotConfig.TARGET_X[target], RobotConfig.TARGET_Y[target]);
 
         while (opModeInInit()) {
+            errors.run("Pinpoint", () -> robot.localizer.update());
             addInitTelemetry();
-            robot.localizer.update();
         }
-
         if (isStopRequested()) return;
+
+        // din nou: in init Pinpoint-ul poate fi inca in calibrare cand s-a setat prima data
+        robot.setPose(start[0], start[1], start[2]);
+        g1.resetEdgeDetection();
 
         while (opModeIsActive()) {
 
@@ -67,23 +81,21 @@ public class TeleOpBiobuzz extends LinearOpMode {
             if (g1.cross) {
                 robot.shot.cancel();
                 robot.intake.eject();
+            } else if (g1.left_trigger >= 0.05) {
+                robot.intake.in();
             } else {
-                if (g1.left_trigger >= 0.05)
-                    robot.intake.in();
-                else
-                    robot.intake.turnOff();
+                robot.intake.turnOff();
             }
-            robot.transfer.setReversing(false);
             robot.setAssistRequested(g1.right_trigger >= 0.05 && !g1.cross);
 
             // ---------- rampa (triunghi) ----------
             if (g1.triangleWasPressed()) robot.ramp.toggle();
 
             // ---------- reglaj viteza flywheel (D-pad) ----------
-            if (g1.dpadUpWasPressed()) robot.shot.adjustVelocityOffset(100.0);
-            if (g1.dpadDownWasPressed()) robot.shot.adjustVelocityOffset(-100.0);
+            if (g1.dpadUpWasPressed())    robot.shot.adjustVelocityOffset(100.0);
+            if (g1.dpadDownWasPressed())  robot.shot.adjustVelocityOffset(-100.0);
             if (g1.dpadRightWasPressed()) robot.shot.adjustVelocityOffset(25.0);
-            if (g1.dpadLeftWasPressed()) robot.shot.adjustVelocityOffset(-25.0);
+            if (g1.dpadLeftWasPressed())  robot.shot.adjustVelocityOffset(-25.0);
 
             // ---------- tinta (patrat = 1, cerc = 2, toggle) ----------
             int pick = -1;
@@ -91,16 +103,16 @@ public class TeleOpBiobuzz extends LinearOpMode {
             if (g1.circleWasPressed()) pick = 1;
             if (pick >= 0) {
                 if (aimLatched && target == pick) {
-                    aimLatched = false;                     // apasat din nou = oprit
+                    aimLatched = false;
                 } else {
                     target = pick;
                     aimLatched = true;
                     robot.shot.setTarget(RobotConfig.TARGET_X[target], RobotConfig.TARGET_Y[target]);
                 }
-                gamepad1.rumbleBlips(aimLatched ? target + 1 : 0);
+                g1.rumbleBlips(aimLatched ? target + 1 : 1);
             }
             robot.shot.setTracking(aimLatched);
-            robot.shot.setPreSpin(aimLatched);              // flywheel pornit cat tinta e blocata
+            robot.shot.setPreSpin(aimLatched);
 
             // ---------- tragere (R1) ----------
             if (g1.rightBumperWasPressed()) {
@@ -109,42 +121,45 @@ public class TeleOpBiobuzz extends LinearOpMode {
             }
 
             robot.setGateOpenRequested(aimLatched);
-            robot.update();
+            errors.run("Robot", robot::update);
 
-            // ---------- DRIVE (Field-Centric sau Robot-Centric) ----------
-            if (robot.shot.controllingTurn())
-                robot.driver.update(-g1.left_stick_y, g1.left_stick_x, robot.shot.turnPower());
-            else
-                robot.driver.update(-g1.left_stick_y, g1.left_stick_x, g1.right_stick_x);
+            // ---------- DRIVE ----------
+            errors.run("Drive", () -> {
+                if (robot.shot.controllingTurn())
+                    robot.driver.updateWithAim(-g1.left_stick_y, g1.left_stick_x, robot.shot.turnPower());
+                else
+                    robot.driver.update(-g1.left_stick_y, g1.left_stick_x, g1.right_stick_x);
+            });
 
             addActiveTelemetry();
         }
     }
 
-    private void addInitTelemetry()
-    {
+    private void addInitTelemetry() {
+        errors.showOnTelemetry();
         telemetry.addData("Pinpoint", robot.localizer.status());
+        telemetry.addData("Pozitie start", poseFromAuto ? "din autonomie" : "implicita (parcarea albastra)");
         if (robot.localizer.isAvailable()) {
-            telemetry.addData("Poziție start", "X:%.1f in  Y:%.1f in  H:%.1f°",
-                    robot.localizer.x(), robot.localizer.y(), robot.localizer.pose().heading());
+            telemetry.addData("Pozitie", "X:%.1f in  Y:%.1f in  H:%.1f°",
+                    robot.localizer.x(), robot.localizer.y(), robot.localizer.headingDeg());
         }
         telemetry.update();
     }
 
-    private void addActiveTelemetry()
-    {
+    private void addActiveTelemetry() {
+        errors.showOnTelemetry();
         if (!robot.localizer.isAvailable()) {
-            telemetry.addLine("! Pinpoint lipsă - Robot-Centric, fără auto-aim");
+            telemetry.addLine("! Pinpoint lipsa - Robot-Centric, fara auto-aim");
         }
         if (!RobotConfig.SHOT_TABLE_CALIBRATED) {
-            telemetry.addLine("! ShotTable NEMĂSURAT - valori de umplutură");
+            telemetry.addLine("! ShotTable NEMASURAT - valori de umplutura");
         }
 
         robot.driver.addTelemetry();
 
         telemetry.addData("--- TRAGERE (R1) ---", "");
         telemetry.addData("Stare", robot.shot.state());
-        telemetry.addData("Țintă", "#%d   distanță %.1f in   eroare unghi %.1f°",
+        telemetry.addData("Tinta", "#%d   distanta %.1f in   eroare unghi %.1f°",
                 target + 1, robot.shot.distance(), robot.shot.aimError());
         telemetry.addData("Gata?", "aim:%s  flywheel:%s",
                 robot.shot.isAimed() ? "DA" : "nu",
@@ -154,13 +169,15 @@ public class TeleOpBiobuzz extends LinearOpMode {
         telemetry.addData("--- SISTEME ---", "");
         telemetry.addData("Intake", robot.intake.state());
         telemetry.addData("Transfer", robot.transfer.state());
-        telemetry.addData("Rampă (Triunghi)", "%s (%.2f)", robot.ramp.state(), robot.ramp.position());
-        telemetry.addData("Flywheel", "%s   țintă %.0f (offset %+.0f)   reală %.0f ticks/s",
-                robot.flywheel.state(), robot.shot.targetVelocity(), robot.shot.velocityOffset(), robot.flywheel.velocity());
+        telemetry.addData("Gate", robot.stopper.state());
+        telemetry.addData("Rampa (Triunghi)", "%s (%.2f)", robot.ramp.state(), robot.ramp.position());
+        telemetry.addData("Flywheel", "%s   cerut %.0f (offset %+.0f) -> tinta %.0f   real %.0f ticks/s",
+                robot.flywheel.state(), robot.shot.targetVelocity(), robot.shot.velocityOffset(),
+                robot.flywheel.targetVelocity(), robot.flywheel.velocity());
 
         if (robot.localizer.isAvailable()) {
-            telemetry.addData("Poziție", "X:%.1f in  Y:%.1f in  H:%.1f°",
-                    robot.localizer.x(), robot.localizer.y(), robot.localizer.heading());
+            telemetry.addData("Pozitie", "X:%.1f in  Y:%.1f in  H:%.1f°",
+                    robot.localizer.x(), robot.localizer.y(), robot.localizer.headingDeg());
         }
         telemetry.update();
     }

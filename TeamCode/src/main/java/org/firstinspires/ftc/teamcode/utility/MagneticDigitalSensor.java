@@ -4,15 +4,15 @@ import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 public class MagneticDigitalSensor {
-    DigitalChannel sensor;
+    private final DigitalChannel sensor;
 
     public MagneticDigitalSensor(HardwareMap hw, String sensorName) {
-        this.sensor = hw.get(DigitalChannel.class, sensorName);
+        sensor = hw.get(DigitalChannel.class, sensorName);
+        sensor.setMode(DigitalChannel.Mode.INPUT);
     }
+
+    /** true = magnet aproape. Senzorul e active-low (false = magnet), deci inversam. */
     public boolean isSet() {
         return !sensor.getState();
-        // magnetic sensor => false = magnet near
-        //                    true = magnet far
-        // so we invert the reading
     }
 }

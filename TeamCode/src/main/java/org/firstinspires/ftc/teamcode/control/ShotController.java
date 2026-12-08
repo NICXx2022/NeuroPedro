@@ -2,22 +2,23 @@ package org.firstinspires.ftc.teamcode.control;
 
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.config.RobotConfig;
-import org.firstinspires.ftc.teamcode.subsystems.Flywheel;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
+import org.firstinspires.ftc.teamcode.subsystems.Flywheel;
 import org.firstinspires.ftc.teamcode.subsystems.PinpointLocalizerEx;
 import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 
 /**
  * Secventa de tragere, state machine:
  *   IDLE -> PREPARING (aim + flywheel la viteza) -> FEEDING (transfer) -> RECOVERING -> IDLE
+ *
+ * Orientarea e in AimController, viteza in FlywheelController; aici doar se coordoneaza.
  */
 public class ShotController {
     public enum State { IDLE, PREPARING, FEEDING, RECOVERING }
 
-    private final PinpointLocalizerEx localizer;
-    private final Flywheel flywheel;
+    public final AimController aim;
+    public final FlywheelController flywheel;
     private final Transfer transfer;
     private final FlowerRamp ramp;
 
@@ -25,49 +26,35 @@ public class ShotController {
     private final ElapsedTime stateTimer = new ElapsedTime();
     private final ElapsedTime aimStableTimer = new ElapsedTime();
 
-    private double targetX = 0.0, targetY = 0.0;
-    private boolean targetConfigured = false;
-    private boolean tracking = false;   // tinta blocata: rotatie continua spre stup
-    private boolean preSpin = false;    // flywheel la viteza tabelului cat tinta e blocata
-
-    private boolean autoAim = false, aimed = true, turnControl = false;
-    private double distance = RobotConfig.DEFAULT_SHOT_DISTANCE_IN;
-    private double aimError = 0.0;
-    private ShotTable.Params params = ShotTable.lookup(RobotConfig.DEFAULT_SHOT_DISTANCE_IN);
-    private ShotTable.Params lockedParams = params;
+    private boolean tracking = false;     // tinta blocata: rotatie continua spre stup
+    private boolean turnControl = false;  // aim-ul controleaza rotatia in bucla asta
     private String lastResult = "-";
 
-    // offset manual pentru calibrarea ShotTable din D-pad
-    private double velocityOffset = 0.0;
-
-    // filtru + histerezis + derivativ pentru rotatia de aim
-    private double filteredErr = 0.0;
-    private double aimRate = 0.0;       // cat s-a schimbat eroarea filtrata intr-o bucla
-    private boolean filterInit = false;
-    private boolean turnActive = false;
-
-    public ShotController(PinpointLocalizerEx localizer, Flywheel flywheel, Transfer transfer, FlowerRamp ramp) {
-        this.localizer = localizer;
-        this.flywheel = flywheel;
+    public ShotController(PinpointLocalizerEx localizer, Flywheel flywheelMotor, Transfer transfer, FlowerRamp ramp) {
+        this.aim = new AimController(localizer);
+        this.flywheel = new FlywheelController(flywheelMotor);
         this.transfer = transfer;
         this.ramp = ramp;
     }
 
-    public void setTarget(double x, double y) {
-        targetX = x;
-        targetY = y;
-        targetConfigured = !(x == 0.0 && y == 0.0);
-    }
+    // ---------- delegari (TeleOp / Auto raman neschimbate) ----------
+    public void setTarget(double x, double y)        { aim.setTarget(x, y); }
+    public boolean targetConfigured()                { return aim.targetConfigured(); }
+    public double aimHeadingFrom(double x, double y) { return aim.aimHeadingFrom(x, y); }
+    public double aimError()                         { return aim.aimError(); }
+    public double distance()                         { return aim.distance(); }
+    public boolean isAimed()                         { return aim.isAimed(); }
 
+    public void setPreSpin(boolean on)               { flywheel.setPreSpin(on); }
+    public boolean preSpin()                         { return flywheel.preSpin(); }
+    public void adjustVelocityOffset(double delta)   { flywheel.adjustVelocityOffset(delta); }
+    public void resetVelocityOffset()                { flywheel.resetVelocityOffset(); }
+    public double velocityOffset()                   { return flywheel.velocityOffset(); }
+    public double targetVelocity()                   { return flywheel.targetVelocity(); }
+    public boolean flywheelReady()                   { return flywheel.isReady(); }
+
+    // ---------- secventa ----------
     public void setTracking(boolean on) { tracking = on; }
-
-    public void setPreSpin(boolean on) { preSpin = on; }
-    public boolean preSpin() { return preSpin; }
-
-    public void adjustVelocityOffset(double delta) { velocityOffset += delta; }
-    public void resetVelocityOffset() { velocityOffset = 0.0; }
-    public double velocityOffset() { return velocityOffset; }
-    public double targetVelocity() { return params.velocity; }
 
     public void request() {
         if (state != State.IDLE) return;
@@ -88,89 +75,38 @@ public class ShotController {
         turnControl = false;
     }
 
-    public State state() { return state; }
-    public boolean isActive() { return state != State.IDLE; }
+    public State state()             { return state; }
+    public boolean isActive()        { return state != State.IDLE; }
     public boolean controllingTurn() { return turnControl; }
-    public double aimError() { return aimError; }
-    public double distance() { return distance; }
-    public boolean isAimed() { return aimed; }
-    public boolean targetConfigured() { return targetConfigured; }
-    public boolean flywheelReady() { return flywheel.isReady(); }
-    public String lastResult() { return lastResult; }
+    public String lastResult()       { return lastResult; }
 
-    /** Puterea de rotire ceruta de auto-aim (+ = sens orar). */
+    /** Puterea de rotire ceruta de auto-aim (+ = sens orar). 0 daca aim-ul nu controleaza rotatia. */
     public double turnPower() {
         if (!turnControl) {
-            turnActive = false;
+            aim.resetTurn();
             return 0.0;
         }
-        double err = filteredErr;
-        double absErr = Math.abs(err);
-        double tol = RobotConfig.AIM_TOLERANCE_DEG;
-
-        // histerezis: porneste cand eroarea depaseste 2x toleranta, se opreste sub toleranta
-        if (turnActive && absErr < tol) turnActive = false;
-        else if (!turnActive && absErr > 2 * tol) turnActive = true;
-        if (!turnActive) return 0.0;
-
-        // P + D cu semn inversat pentru Drivetrain (turn + = sens orar)
-        double turn = -(err * RobotConfig.KP_AIM + aimRate * RobotConfig.KD_AIM);
-
-        // putere minima doar la erori mari, ca sa nu tremure aproape de tinta
-        if (absErr > 3 * tol && Math.abs(turn) < RobotConfig.MIN_AIM_POWER) {
-            turn = Math.signum(turn) * RobotConfig.MIN_AIM_POWER;
-        }
-        return Math.max(-RobotConfig.MAX_AIM_POWER, Math.min(RobotConfig.MAX_AIM_POWER, turn));
+        return aim.turnPower();
     }
 
     public void update() {
-        // --- geometrie (INCH)
-        if (localizer.isAvailable() && targetConfigured) {
-            double dx = targetX - localizer.pose().x();
-            double dy = targetY - localizer.pose().y();
-            distance = Math.hypot(dx, dy);
-            double angleToTarget = Math.toDegrees(Math.atan2(dy, dx)) - RobotConfig.SHOOTER_ANGLE_OFFSET_DEG;
-            aimError = AngleUnit.normalizeDegrees(angleToTarget - localizer.pose().heading());
-            autoAim = true;
+        aim.update();
+        flywheel.update(aim.distance());
 
-            // filtru exponential pe eroare, ca zgomotul Pinpoint-ului sa nu declanseze rotatia
-            double prev = filteredErr;
-            if (!filterInit) {
-                filteredErr = aimError;
-                filterInit = true;
-            } else {
-                filteredErr += 0.5 * (aimError - filteredErr);
-            }
-            aimRate = filteredErr - prev;
-        } else {
-            distance = RobotConfig.DEFAULT_SHOT_DISTANCE_IN;
-            aimError = 0.0;
-            autoAim = false;
-            filterInit = false;
-            aimRate = 0.0;
-        }
-        boolean tooClose = autoAim && distance < RobotConfig.MIN_AIM_DISTANCE_IN;
-        boolean aimActive = autoAim && !tooClose;
-        aimed = !aimActive || Math.abs(aimError) < RobotConfig.AIM_TOLERANCE_DEG;
-
-        double baseVel = ShotTable.lookup(distance).velocity;
-        params = new ShotTable.Params(Math.max(0.0, baseVel + velocityOffset));
-
-        // --- state
         switch (state) {
             case IDLE: {
-                turnControl = tracking && aimActive;
-                flywheel.spinUp(preSpin ? params.velocity : RobotConfig.FLYWHEEL_IDLE_VELOCITY);
+                turnControl = tracking && aim.canAim();
+                flywheel.spinIdle();
                 break;
             }
             case PREPARING: {
-                turnControl = aimActive;
-                flywheel.spinUp(params.velocity);
+                turnControl = aim.canAim();
+                flywheel.spinForShot();
 
-                if (!aimed) aimStableTimer.reset();
-                boolean aimOk = aimed && aimStableTimer.seconds() >= RobotConfig.AIM_STABLE_SECONDS;
+                if (!aim.isAimed()) aimStableTimer.reset();
+                boolean aimOk = aim.isAimed() && aimStableTimer.seconds() >= RobotConfig.AIM_STABLE_SECONDS;
                 if (aimOk && flywheel.isReady()) {
-                    lockedParams = params; // freeze valoarea
+                    flywheel.lock();
                     state = State.FEEDING;
                     stateTimer.reset();
                 } else if (stateTimer.seconds() > RobotConfig.PREPARE_TIMEOUT_SECONDS) {
@@ -180,8 +116,8 @@ public class ShotController {
                 break;
             }
             case FEEDING: {
-                turnControl = aimActive;
-                flywheel.spinUp(lockedParams.velocity);
+                turnControl = aim.canAim();
+                flywheel.spinLocked();
                 if (stateTimer.seconds() >= RobotConfig.FEED_SECONDS) {
                     state = State.RECOVERING;
                     stateTimer.reset();
@@ -190,6 +126,7 @@ public class ShotController {
             }
             case RECOVERING: {
                 turnControl = false;
+                flywheel.spinLocked();
                 if (stateTimer.seconds() >= RobotConfig.RECOVER_SECONDS) {
                     lastResult = "tras";
                     enterIdle();

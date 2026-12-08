@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.utility;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.config.ControllerConfig;
-import org.firstinspires.ftc.teamcode.config.ControllerConfig.CONTROLLER_BUTTON;
 
 /**
  * Wrapper around the FTC {@link Gamepad}.
