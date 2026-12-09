@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.config.subsystemCofigs;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 
-import org.firstinspires.ftc.teamcode.utility.PIDFCoefficients;
+import org.firstinspires.ftc.teamcode.utility.PIDFSCoefficients;
 
 public class TurretOrientationConfig {
     public static final String TURRET_ORIENTATION_NAME = "turretOrientation";
@@ -23,11 +23,13 @@ public class TurretOrientationConfig {
     }
     public static TURRET_ORIENTATION_STATE DEFAULT_TURRET_ORIENTATION_STATE = TURRET_ORIENTATION_STATE.INITIALIZING;
     // TODO: TUNE PD COEFFICIENTS
-    public static PIDFCoefficients PD_COEFFICIENTS = new PIDFCoefficients(0.001, 0.0, 0.0001, 0.0); // TODO:TUNE
+    public static PIDFSCoefficients PD_COEFFICIENTS = new PIDFSCoefficients(0.005, 0.0, 0.0001, 0.0, 0.06); // TODO:TUNE MORE(its very agressive)
     public static double MAX_CALIBRATION_POWER = 0.1;
     // small enough to not cause damage if calibration goes wrong
     public static double TURRET_ORIENTATION_TOLERANCE = 5.0; // EXAMPLE VALUE
+    public static double TURRET_ORIENTATION_DEADBAND = 1.0;
     public static double RANGE_OF_MOTION = 420.0; // DEG TODO: ADJUST
+    public static double GEAR_RATIO = 176.0 / 9.0;
     // TOTAL RANGE(half in each direction)
     public static double LEFT_SENSOR_OFFSET = 30.0; // DEG TODO: ADJUST
     // senzor magnetic

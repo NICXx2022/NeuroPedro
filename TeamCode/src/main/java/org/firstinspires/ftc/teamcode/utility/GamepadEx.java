@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.utility;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.config.ControllerConfig;
-import org.firstinspires.ftc.teamcode.config.ControllerConfig.CONTROLLER_BUTTON;
 
 /**
  * Wrapper around the FTC {@link Gamepad}.
@@ -134,6 +133,18 @@ public class GamepadEx {
         }
     }
 
+    public double getAnalogVal(CONTROLLER_BUTTON button)
+    {
+        switch (button) {
+            case LEFT_TRIGGER: return g.left_trigger;
+            case RIGHT_TRIGGER: return g.right_trigger;
+            case LEFT_STICK_X: return g.left_stick_x;
+            case RIGHT_STICK_X: return g.right_stick_x;
+            case LEFT_STICK_Y: return g.left_stick_y;
+            case RIGHT_STICK_Y: return g.right_stick_y;
+            default: return isPressed(button) ? 1.0 : 0.0;
+        }
+    }
     // ------------------------------------------------------------------
     // Buttons (PlayStation names)
     // ------------------------------------------------------------------

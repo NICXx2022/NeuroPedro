@@ -7,14 +7,14 @@ import java.util.Map;
 
 public class DriveConfig {
     // valori verificate pe robot)
-    public static final String FRONT_LEFT_CONFIG_NAME = "leftFront";
-    public static final String FRONT_RIGHT_CONFIG_NAME = "rightFront";
-    public static final String BACK_LEFT_CONFIG_NAME   = "leftBack";
-    public static final String BACK_RIGHT_CONFIG_NAME  = "rightBack";
-    public static final DcMotorSimple.Direction FRONT_LEFT_DIR  = DcMotorSimple.Direction.REVERSE;
-    public static final DcMotorSimple.Direction FRONT_RIGHT_DIR   = DcMotorSimple.Direction.FORWARD;
-    public static final DcMotorSimple.Direction BACK_LEFT_DIR = DcMotorSimple.Direction.REVERSE;
-    public static final DcMotorSimple.Direction BACK_RIGHT_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final String FRONT_LEFT_CONFIG_NAME = "frontLeft";
+    public static final String FRONT_RIGHT_CONFIG_NAME = "frontRight";
+    public static final String BACK_LEFT_CONFIG_NAME   = "backLeft";
+    public static final String BACK_RIGHT_CONFIG_NAME  = "backRight";
+    public static final DcMotorSimple.Direction FRONT_LEFT_DIR  = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction FRONT_RIGHT_DIR   = DcMotorSimple.Direction.REVERSE;
+    public static final DcMotorSimple.Direction BACK_LEFT_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction BACK_RIGHT_DIR = DcMotorSimple.Direction.REVERSE;
     public static final double  STRAFE_MULTIPLIER = 1.1;
     // Field-centric: ce unghi al terenului inseamna "stick stanga in sus"
     public static final double  FIELD_CENTRIC_ZERO_DEG = 0.0;

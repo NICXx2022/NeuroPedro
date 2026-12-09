@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes;
+/*package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Intake;
  -   L2              tine        = INTAKE
  -   D-pad Sus/Jos   apasa       = +/- 100 ticks/s viteza flywheel
  -   D-pad Dr/St     apasa       = +/- 25 ticks/s viteza flywheel (reglaj fin)
- */
+ *//*
 @com.qualcomm.robotcore.eventloop.opmode.TeleOp(name = "TeleOp BIOBUZZ", group = "TeleOp")
 public class TeleOpBiobuzz extends LinearOpMode {
 
@@ -164,4 +164,4 @@ public class TeleOpBiobuzz extends LinearOpMode {
         }
         telemetry.update();
     }
-}
+}*/

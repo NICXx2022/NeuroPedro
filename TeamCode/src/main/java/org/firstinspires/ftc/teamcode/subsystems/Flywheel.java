@@ -5,7 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.teamcode.config.subsystemCofigs.FlywheelConfig;
-import org.firstinspires.ftc.teamcode.utility.PIDFController;
+import org.firstinspires.ftc.teamcode.utility.PIDFSController;
 
 /** Flywheel pe viteza reala: feedforward + PID. Nu se opreste niciodata, merge la viteza de repaus. */
 public class Flywheel {
@@ -15,7 +15,7 @@ public class Flywheel {
     private FlywheelConfig.FlywheelState state;
     private double targetVelocity;
     private double tolerance;
-    private PIDFController pidfController;
+    private PIDFSController pidfController;
 
     public Flywheel(HardwareMap hw) {
         motor = hw.get(DcMotorEx.class, FlywheelConfig.FLYWHEEL_NAME);
@@ -24,7 +24,7 @@ public class Flywheel {
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         tolerance = FlywheelConfig.FLYWHEEL_VELOCITY_TOLERANCE;
-        pidfController = new PIDFController(FlywheelConfig.FLYWHEEL_PIDF_COEFFS)
+        pidfController = new PIDFSController(FlywheelConfig.FLYWHEEL_PIDF_COEFFS)
                 .setTolerance(FlywheelConfig.FLYWHEEL_VELOCITY_TOLERANCE)
                 .setMaxIntegral(FlywheelConfig.FLYWHEEL_I_MAX);
     }

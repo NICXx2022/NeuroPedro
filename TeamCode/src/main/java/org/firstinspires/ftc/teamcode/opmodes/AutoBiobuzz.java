@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes;
+/*package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -16,7 +16,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Intake;
  *   5. se întoarce și aruncă și polenul colectat
  *
  * Coordonatele sunt în RobotConfig.
- */
+ *//*
 @com.qualcomm.robotcore.eventloop.opmode.Autonomous(name = "Auto BIOBUZZ", group = "Auto", preselectTeleOp = "TeleOp BIOBUZZ")
 public class AutoBiobuzz extends LinearOpMode {
     @Override
@@ -25,3 +25,4 @@ public class AutoBiobuzz extends LinearOpMode {
         // TODO: make auto with pedro
     }
 };
+*/

@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 /**
  * Secventa de tragere, state machine:
  *   IDLE -> PREPARING (aim + flywheel la viteza) -> FEEDING (transfer) -> RECOVERING -> IDLE
- */
+ *//*
 public class ShotController {
     public enum State { IDLE, PREPARING, FEEDING, RECOVERING }
 
@@ -98,7 +98,7 @@ public class ShotController {
     public boolean flywheelReady() { return flywheel.isReady(); }
     public String lastResult() { return lastResult; }
 
-    /** Puterea de rotire ceruta de auto-aim (+ = sens orar). */
+    /** Puterea de rotire ceruta de auto-aim (+ = sens orar). *//*
     public double turnPower() {
         if (!turnControl) {
             turnActive = false;
@@ -200,4 +200,4 @@ public class ShotController {
 
         transfer.setFeeding(state == State.FEEDING);
     }
-}
+}*/
