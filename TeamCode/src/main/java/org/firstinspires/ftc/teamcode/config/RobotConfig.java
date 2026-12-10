@@ -26,8 +26,10 @@ public final class RobotConfig {
     // =====================================================================
     // TEREN & ZONE (INCH) — origine (0, 0) in coltul din STANGA-JOS
     // =====================================================================
-    public static final double FIELD_WIDTH_IN  = 115.67;   // 2938 mm
-    public static final double FIELD_HEIGHT_IN = 92.72;    // 2355 mm
+    // Teren oficial 6x6 tile-uri, origine in coltul din stanga-jos.
+    public static final double TILE_IN         = 23.5;   // TODO: masoara (de la o imbinare la urmatoarea)
+    public static final double FIELD_WIDTH_IN  = 141.0;  // TODO: masoara perete-perete
+    public static final double FIELD_HEIGHT_IN = 141.0;  // TODO: masoara perete-perete
 
     // Parcarea ALBASTRA (dreapta-jos: 590 x 590 mm)
     public static final double BLUE_PARK_X_MIN_IN    = 92.44;   // 2348 mm
@@ -40,9 +42,15 @@ public final class RobotConfig {
     // Parcarea ROSIE (dreapta-sus: X 92.44..115.67, Y 69.49..92.72, centru 104.06, 81.10)
 
     // Pozitia de start (centrul parcarii albastre)
-    public static final double START_X_IN        = BLUE_PARK_CENTER_X_IN; // 104.06 in
-    public static final double START_Y_IN        = BLUE_PARK_CENTER_Y_IN; // 11.61 in
-    public static final double START_HEADING_DEG = 0.0;                   // 0 = orientat spre +X (dreapta)
+    // Dimensiuni robot (INCH). Lungime = fata-spate (intake -> spate), latime = stanga-dreapta.
+    public static final double ROBOT_LENGTH_IN = 18.0;   // TODO: masoara
+    public static final double ROBOT_WIDTH_IN  = 18.0;   // TODO: masoara
+
+    // Start: spatele lipit de peretele din dreapta, muchia STANGA a robotului pe marginea de sus
+    // a parcarii albastre, intake-ul spre peretele din stanga (heading 180).
+    public static final double START_X_IN        = FIELD_WIDTH_IN - ROBOT_LENGTH_IN / 2.0;
+    public static final double START_Y_IN        = BLUE_PARK_Y_MAX_IN + ROBOT_WIDTH_IN / 2.0;
+    public static final double START_HEADING_DEG = 180.0;                  // 0 = orientat spre +X (dreapta)
 
     // =====================================================================
     // Stupuri (INCH, relativ la coltul din stanga-jos).

@@ -11,13 +11,13 @@ public class DriveConfig {
     public static final String FRONT_RIGHT_CONFIG_NAME = "rightFront";
     public static final String BACK_LEFT_CONFIG_NAME   = "leftBack";
     public static final String BACK_RIGHT_CONFIG_NAME  = "rightBack";
-    public static final DcMotorSimple.Direction FRONT_LEFT_DIR  = DcMotorSimple.Direction.REVERSE;
-    public static final DcMotorSimple.Direction FRONT_RIGHT_DIR   = DcMotorSimple.Direction.FORWARD;
-    public static final DcMotorSimple.Direction BACK_LEFT_DIR = DcMotorSimple.Direction.REVERSE;
-    public static final DcMotorSimple.Direction BACK_RIGHT_DIR = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction FRONT_LEFT_DIR  = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction FRONT_RIGHT_DIR = DcMotorSimple.Direction.REVERSE;
+    public static final DcMotorSimple.Direction BACK_LEFT_DIR   = DcMotorSimple.Direction.FORWARD;
+    public static final DcMotorSimple.Direction BACK_RIGHT_DIR  = DcMotorSimple.Direction.REVERSE;
     public static final double  STRAFE_MULTIPLIER = 1.1;
     // Field-centric: ce unghi al terenului inseamna "stick stanga in sus"
-    public static final double  FIELD_CENTRIC_ZERO_DEG = 0.0;
+    public static final double  FIELD_CENTRIC_ZERO_DEG = 180.0;
     // 0 => in fata = directia din fata de la initializare robot
     // 0 = spre dreapta (+X), 90 = spre sus (+Y), 180 = spre stupuri (-X), -90 = spre jos (-Y)
     public enum DRIVE_MODE {

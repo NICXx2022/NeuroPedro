@@ -97,6 +97,7 @@ public class TurretOrientationController {
     public boolean isUnwinding()   { return state == TURRET_ORIENTATION_STATE.UNWINDING; }
     public boolean isCalibrated()  { return turret.isCalibrated(); }
     public double currentAngle()   { return turret.currentAngle(); }
+    public int ticks() { return turret.ticks(); }
     public double targetAngle()    { return targetDeg; }
     public double error()          { return targetDeg - turret.currentAngle(); }
     public boolean leftSensorSet() { return turret.leftSensorSet(); }

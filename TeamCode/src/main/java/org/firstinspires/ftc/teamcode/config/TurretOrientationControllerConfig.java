@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.config.subsystemCofigs;
+package org.firstinspires.ftc.teamcode.config;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 
@@ -13,8 +13,8 @@ public class TurretOrientationControllerConfig {
     // TODO: TEST — putere POZITIVA trebuie sa roteasca tureta spre STANGA. Daca nu, inverseaza.
     public static final DcMotor.Direction TURRET_ORIENTATION_DIR = DcMotor.Direction.FORWARD;
 
-    // TODO: raportul motor -> tureta (ex. pinion 20 dinti, coroana 100 dinti => 5.0)
-    public static final double GEAR_RATIO = 1.0;
+
+    public static final double GEAR_RATIO = 176.0 / 9.0;   // pinion 9 dinti pe motor, 176 pe tureta
 
     public enum CALIBRATION_STATE { CALIBRATING, CALIBRATED, FAILED }
     public enum TURRET_ORIENTATION_STATE { INITIALIZING, ADJUSTING, UNWINDING, READY, FAILED }
