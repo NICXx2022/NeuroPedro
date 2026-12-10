@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.config.ControllerConfig.ACTION_BIND
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Vector2D;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -21,20 +22,25 @@ public class TurretOrientationTest extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        orientation = new TurretOrientationController(hardwareMap);
         robot = new Robot(hardwareMap, telemetry);
+        orientation = new TurretOrientationController(hardwareMap, robot.localizer);
 
         double targetX = 0.0, targetY = 0.0;
         double targetAngle = 100.0;
         waitForStart();
         while (opModeIsActive()) {
+            if (robot.localizer.status() != GoBildaPinpointDriver.DeviceStatus.READY)
+            {
+                continue;
+            }
+            if (gamepad1.crossWasPressed()) { orientation.resetEncoder(); }
+
             robot.driver.update(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, telemetry);
             if (gamepad1.shareWasPressed()) { robot.driver.switchDriveMode(); }
             if (gamepad1.optionsWasPressed()) { robot.driver.resetFieldCentricZeroHeading(); }
 
+            orientation.setTargetPos(Vector2D.cartesian(targetX, targetY));
             orientation.update(telemetry);
-            targetAngle = Math.toDegrees(Math.atan2(targetX - robot.localizer.pose().x(), targetY - robot.localizer.pose().y()));
-            orientation.setTargetAngle(targetAngle - Math.toDegrees(robot.localizer.pose().heading()), telemetry);
 
             if (gamepad1.dpadUpWasPressed()) targetY += 10;
             if (gamepad1.dpadDownWasPressed()) targetY -= 10;

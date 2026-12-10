@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class TransferConfig {
-    public static final String TRANSFER_NAME = "transfer";
+    public static final String TRANSFER_NAME = "index";
     public static final DcMotorSimple.Direction TRANSFER_DIR = DcMotorSimple.Direction.REVERSE;
     public enum TRANSFER_STATE {
         IDLE,

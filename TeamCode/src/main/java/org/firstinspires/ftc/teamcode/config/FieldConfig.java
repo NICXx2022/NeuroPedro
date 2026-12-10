@@ -13,11 +13,17 @@ public class FieldConfig {
     public static Vector2D RIGHT_WALL_VEC = Vector2D.cartesian(-1.0, 0.0);
     public static Vector2D FRONT_WALL_VEC = Vector2D.cartesian(0.0, 1.0);
     public static Vector2D BACK_WALL_VEC = Vector2D.cartesian(0.0, -1.0);
-    public static double WALL_EDGE_LEN = 141.5; // INCHES
+    public static double WALL_EDGE_LEN = 144; // INCHES
     public enum EDGES {
         LEFT,
         RIGHT,
         FRONT,
         BACK
+    }
+    public static Vector2D CLOSE_HIVE_POS = Vector2D.cartesian(-60.0, 48.0); //TODO: adjust
+    public static Vector2D FAR_HIVE_POS = Vector2D.cartesian(-60.0, 96.0); //TODO: adjust
+    public enum TARGET_HIVE {
+        CLOSE_HIVE,
+        FAR_HIVE
     }
 }

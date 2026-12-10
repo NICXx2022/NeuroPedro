@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
+import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.localizers.PinpointConfig;
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
@@ -19,6 +20,7 @@ public class PinpointLocalizerEx extends PinpointLocalizer {
         driver.setPosition(FieldConfig.START_POSE);
     }
     public GoBildaPinpointDriver.DeviceStatus status() {
+        driver.update();
         return driver.getDeviceStatus();
     }
     public boolean isAvailable() {
@@ -48,8 +50,11 @@ public class PinpointLocalizerEx extends PinpointLocalizer {
         if (minWalls == distBack) return FieldConfig.EDGES.BACK;
         return FieldConfig.EDGES.BACK;
     }
+    public double distFromPoint(Vector2D point) {
+        return Math.sqrt(Math.pow(super.pose().x() - point.x(), 2.0) + Math.pow(super.pose().y() - point.y(), 2.0));
+    }
     public void addTelemetry(Telemetry telemetry) {
         telemetry.addData("Pinpoint status", status());
-        telemetry.addData("Pose", "X:%.1f in  Y:%.1f in  H:%.1f°", super.pose().x(), super.pose().y(), super.pose().heading());
+        telemetry.addData("Pose", "X:%.1f in  Y:%.1f in  H:%.1f°", super.pose().x(), super.pose().y(), Math.toDegrees(super.pose().heading()));
     }
 }

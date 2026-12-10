@@ -8,7 +8,7 @@ import java.util.Map;
 public class DriveConfig {
     // valori verificate pe robot)
     public static final String FRONT_LEFT_CONFIG_NAME = "frontLeft";
-    public static final String FRONT_RIGHT_CONFIG_NAME = "frontRight";
+    public static final String FRONT_RIGHT_CONFIG_NAME = "flywheel";
     public static final String BACK_LEFT_CONFIG_NAME   = "backLeft";
     public static final String BACK_RIGHT_CONFIG_NAME  = "backRight";
     public static final DcMotorSimple.Direction FRONT_LEFT_DIR  = DcMotorSimple.Direction.FORWARD;

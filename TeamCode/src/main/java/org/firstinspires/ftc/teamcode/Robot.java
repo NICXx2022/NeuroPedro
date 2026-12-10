@@ -30,6 +30,7 @@ public class Robot {
     public Robot(HardwareMap hw, Telemetry telemetry) {
         follower = Constants.create(hw);
         localizer = (PinpointLocalizerEx) follower.localizer;
+        flywheel = new Flywheel(hw);
         /*
         intake     = new Intake(hw);
         transfer   = new Transfer(hw);

@@ -24,7 +24,8 @@ public class TurretOrientationController {
     private TurretOrientationConfig.TURRET_ORIENTATION_STATE state;
     private final PIDFSController pdController;
 
-    public TurretOrientationController(HardwareMap hw) {
+    public TurretOrientationController(HardwareMap hw, PinpointLocalizerEx localizer) {
+        this.localizer = localizer;
         this.orientation = new TurretOrientation(hw);
         this.pdController = new PIDFSController(TurretOrientationConfig.PD_COEFFICIENTS)
                 .setTolerance(TurretOrientationConfig.TURRET_ORIENTATION_TOLERANCE)
@@ -63,7 +64,7 @@ public class TurretOrientationController {
     }
     public Vector2D targetPos() { return targetPos; }
     public double targetAngleFromPos() {
-        return Math.toDegrees(Math.atan2(targetPos.x() - localizer.pose().x(), targetPos.y() - localizer.pose().y()));
+        return Math.toDegrees(Math.atan2(-(targetPos.x() - localizer.pose().x()), targetPos.y() - localizer.pose().y()) - localizer.pose().heading());
     }
     public boolean facingZero() { return orientation.facingZero(); }
     public double angle(Telemetry telemetry) { return orientation.currentAngle(telemetry); }
