@@ -6,6 +6,7 @@ import static org.firstinspires.ftc.teamcode.config.subsystemCofigs.TurretOrient
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.config.subsystemCofigs.TurretOrientationConfig;
 import org.firstinspires.ftc.teamcode.utility.MagneticDigitalSensor;
 
@@ -22,10 +23,9 @@ public class TurretOrientation {
 
         this.rangeOfMotion = TurretOrientationConfig.RANGE_OF_MOTION;
     }
-    private double motorTPR() { return 28; }
-    // ticks per rev
-    public double currentAngle() {
-        return motor.getCurrentPosition() / (GEAR_RATIO * motorTPR()) * 360.0;
+    public double currentAngle(Telemetry telemetry) {
+        telemetry.addData("raw turret orientation ticks", motor.getCurrentPosition());
+        return motor.getCurrentPosition() / (GEAR_RATIO * TurretOrientationConfig.MOTOR_TPR) * 360.0;
     }
     public void resetEncoder() {
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);

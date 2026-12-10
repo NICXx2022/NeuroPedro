@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.control;
 
+import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
+
 import com.pedropathing.math.Vector2D;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -21,34 +23,57 @@ public class TurretOrientationController {
     private double targetAngle; // DEG
     private TurretOrientationConfig.TURRET_ORIENTATION_STATE state;
     private final PIDFSController pdController;
-    private double range;
 
     public TurretOrientationController(HardwareMap hw) {
         this.orientation = new TurretOrientation(hw);
         this.pdController = new PIDFSController(TurretOrientationConfig.PD_COEFFICIENTS)
                 .setTolerance(TurretOrientationConfig.TURRET_ORIENTATION_TOLERANCE)
-                .setStaticDeadband(TurretOrientationConfig.TURRET_ORIENTATION_DEADBAND);
+                .setStaticDeadband(TurretOrientationConfig.TURRET_ORIENTATION_DEADBAND)
+                .setOutputLimits(-TurretOrientationConfig.MAX_ORIENTATION_POWER, TurretOrientationConfig.MAX_ORIENTATION_POWER);
         this.state = TurretOrientationConfig.DEFAULT_TURRET_ORIENTATION_STATE;
 
         this.targetAngle = 0.0;
-        range = TurretOrientationConfig.RANGE_OF_MOTION;
+        this.targetPos = Vector2D.cartesian(0.0, 0.0);
     }
     public void resetEncoder() { orientation.resetEncoder(); }
     public void setTargetPos(Vector2D targetPos) { this.targetPos = targetPos; }
-    public void setTargetAngle(double targetAngle) {
-        this.targetAngle = AngleUnit.normalizeDegrees(targetAngle);
+    public void setTargetAngle(double targetAngle, Telemetry telemetry) {
+        double normalAngle =  AngleUnit.normalizeDegrees(targetAngle);
+        double overlap = (TurretOrientationConfig.RANGE_OF_MOTION - 360.0) / 2.0;
+        double minAngle = -180.0;
+        double maxAngle = 180.0;
+
+        if (normalAngle > maxAngle - overlap) {
+            if (orientation.currentAngle(telemetry) <= 0.0) {
+                this.targetAngle = normalAngle - 360.0;
+            } else {
+                this.targetAngle = normalAngle;
+            }
+        } else if (normalAngle <= minAngle + overlap) {
+            if (orientation.currentAngle(telemetry) >= 0.0) {
+                this.targetAngle = normalAngle + 360.0;
+            } else {
+                this.targetAngle = normalAngle;
+            }
+        } else {
+            this.targetAngle = normalAngle;
+        }
+
+        telemetry.addData("target angle", this.targetAngle);
     }
     public Vector2D targetPos() { return targetPos; }
     public double targetAngleFromPos() {
-        return Math.toDegrees(Math.atan2(targetPos.y(), targetPos.x()));
+        return Math.toDegrees(Math.atan2(targetPos.x() - localizer.pose().x(), targetPos.y() - localizer.pose().y()));
     }
     public boolean facingZero() { return orientation.facingZero(); }
-    public double angle() { return orientation.currentAngle(); }
+    public double angle(Telemetry telemetry) { return orientation.currentAngle(telemetry); }
     public double error() { return pdController.getError(); }
     public boolean isReady() { return pdController.atTarget(); }
 
     public void update(Telemetry telemetry) {
-        double pow = pdController.calculate(targetAngle, orientation.currentAngle());
+        double targetAngle = targetAngleFromPos();
+        setTargetAngle(targetAngle, telemetry);
+        double pow = pdController.calculate(targetAngle, orientation.currentAngle(telemetry));
         orientation.updateMotorPow(pow);
         telemetry.addData("Orientation power", pow);
         telemetry.addData("orientation pidfs contributions", "kP: %e kI %e kD %e kF %e kS %e",
@@ -56,49 +81,3 @@ public class TurretOrientationController {
         telemetry.addData("static friction constant", pdController.getKS());
     }
 }
-
-
-
-
-
-
-
-
-
-
-    /*
-    private double calcAngleDiff()
-    {
-        double robotHeading = localizer.pose().heading();
-
-    }
-    public void setTargetAngle(double targetAngle) {
-        AngleUnit.normalizeDegrees(targetAngle);
-        this.targetAngle = targetAngle;
-    }
-    private void setState(TurretOrientationConfig.TURRET_ORIENTATION_STATE state) {
-        this.state = state;
-    }
-    private void setCalibrationDirection(boolean right) {
-        this.calibrationDirectionRight = right;
-    }
-
-    public void update(double driveTurnPow) {
-        switch (state) {
-            case INITIALIZING:
-                CALIBRATION_RESULT res = orientation.calibrationLoop(calibrationDirectionRight);
-                if (res == CALIBRATION_RESULT.OK)
-                    setState(TurretOrientationConfig.TURRET_ORIENTATION_STATE.ADJUSTING);
-                break;
-            case ADJUSTING:
-            case READY:
-                setTargetAngle(targetAngle);
-                if (pdController.atTarget())
-                    setState(TurretOrientationConfig.TURRET_ORIENTATION_STATE.READY);
-                else
-                    setState(TurretOrientationConfig.TURRET_ORIENTATION_STATE.ADJUSTING);
-        }
-    }
-
-}
-*/

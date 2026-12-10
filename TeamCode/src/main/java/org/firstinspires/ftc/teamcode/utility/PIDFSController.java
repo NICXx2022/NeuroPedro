@@ -23,7 +23,6 @@ public class PIDFSController {
     public enum FrictionSign { ERROR, TARGET }
 
     private PIDFSCoefficients coeffs;
-    private double kS = 0;
 
     private double minOutput = -1, maxOutput = 1;
     private double maxIntegral = Double.POSITIVE_INFINITY; // limit on kI * integral
@@ -138,17 +137,17 @@ public class PIDFSController {
     }
 
     private double calculateStaticTerm(double target) {
-        if (kS == 0) return 0;
+        if (coeffs.kS() == 0) return 0;
 
         if (frictionSign == FrictionSign.TARGET) {
             // velocity control: friction opposes the direction we want to spin
-            return kS * Math.signum(target);
+            return coeffs.kS() * Math.signum(target);
         }
 
         // position control: push toward the target, but not inside the deadband
         if (Math.abs(error) <= staticDeadband) return 0;
-        if (staticSmoothing > 0) return kS * Math.tanh(error / staticSmoothing);
-        return kS * Math.signum(error);
+        if (staticSmoothing > 0) return coeffs.kS() * Math.tanh(error / staticSmoothing);
+        return coeffs.kS() * Math.signum(error);
     }
 
     // ---------------------------------------------------------------- state
@@ -170,5 +169,5 @@ public class PIDFSController {
     public double getD()     { return dTerm; }
     public double getF()     { return fTerm; }
     public double getS()     { return sTerm; }
-    public double getKS()    { return kS; }
+    public double getKS()    { return coeffs.kS(); }
 }

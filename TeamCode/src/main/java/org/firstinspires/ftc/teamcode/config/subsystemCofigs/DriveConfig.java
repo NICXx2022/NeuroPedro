@@ -15,11 +15,14 @@ public class DriveConfig {
     public static final DcMotorSimple.Direction FRONT_RIGHT_DIR   = DcMotorSimple.Direction.REVERSE;
     public static final DcMotorSimple.Direction BACK_LEFT_DIR = DcMotorSimple.Direction.FORWARD;
     public static final DcMotorSimple.Direction BACK_RIGHT_DIR = DcMotorSimple.Direction.REVERSE;
-    public static final double  STRAFE_MULTIPLIER = 1.1;
+    public static final double  STRAFE_MULTIPLIER = 1.3;
     // Field-centric: ce unghi al terenului inseamna "stick stanga in sus"
     public static final double  FIELD_CENTRIC_ZERO_DEG = 0.0;
     // 0 => in fata = directia din fata de la initializare robot
     // 0 = spre dreapta (+X), 90 = spre sus (+Y), 180 = spre stupuri (-X), -90 = spre jos (-Y)
+    public static double MAX_FIELD_SMOOTHING = 0.5; // TODO: LOWER
+    public static boolean USE_FIELD_SMOOTHING = true;
+    public static double SMOOTHING_TRESHOLD = 24.0; // INCHES
     public enum DRIVE_MODE {
         FIELD_CENTRIC,
         ROBOT_CENTRIC

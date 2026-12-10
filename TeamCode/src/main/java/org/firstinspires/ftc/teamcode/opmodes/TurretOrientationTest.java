@@ -28,13 +28,13 @@ public class TurretOrientationTest extends LinearOpMode {
         double targetAngle = 100.0;
         waitForStart();
         while (opModeIsActive()) {
-            robot.driver.update(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x);
+            robot.driver.update(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, telemetry);
             if (gamepad1.shareWasPressed()) { robot.driver.switchDriveMode(); }
             if (gamepad1.optionsWasPressed()) { robot.driver.resetFieldCentricZeroHeading(); }
 
             orientation.update(telemetry);
-            orientation.setTargetPos(Vector2D.cartesian(targetX, targetY));
-            orientation.setTargetAngle(targetAngle);
+            targetAngle = Math.toDegrees(Math.atan2(targetX - robot.localizer.pose().x(), targetY - robot.localizer.pose().y()));
+            orientation.setTargetAngle(targetAngle - Math.toDegrees(robot.localizer.pose().heading()), telemetry);
 
             if (gamepad1.dpadUpWasPressed()) targetY += 10;
             if (gamepad1.dpadDownWasPressed()) targetY -= 10;
@@ -52,7 +52,7 @@ public class TurretOrientationTest extends LinearOpMode {
         robot.driver.addTelemetry();
         robot.localizer.addTelemetry(telemetry);
         telemetry.addData("is facing zero", orientation.facingZero());
-        telemetry.addData("orientation angle", orientation.angle());
+        telemetry.addData("orientation angle", orientation.angle(telemetry));
         telemetry.addData("angle error", orientation.error());
         telemetry.addData("is ready", orientation.isReady());
         telemetry.addData("target X", orientation.targetPos().x());
