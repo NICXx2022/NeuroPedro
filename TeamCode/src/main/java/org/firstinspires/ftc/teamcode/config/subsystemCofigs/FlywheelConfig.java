@@ -1,10 +1,13 @@
 package org.firstinspires.ftc.teamcode.config.subsystemCofigs;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 import org.firstinspires.ftc.teamcode.utility.PIDFSCoefficients;
 
+@Config
 public class FlywheelConfig {
+
     public static final String FLYWHEEL_NAME = "flywheel";
     public enum FlywheelState { SPINNING_UP, READY }
     public static final DcMotorEx.Direction FLYWHEEL_DIR = DcMotorEx.Direction.FORWARD;

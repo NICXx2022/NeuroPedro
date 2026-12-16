@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.control;
 import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
 
 import com.pedropathing.math.Vector2D;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
@@ -64,18 +65,30 @@ public class TurretOrientationController {
     }
     public Vector2D targetPos() { return targetPos; }
     public double targetAngleFromPos() {
-        return Math.toDegrees(Math.atan2(-(targetPos.x() - localizer.pose().x()), targetPos.y() - localizer.pose().y()) - localizer.pose().heading());
+        return AngleUnit.normalizeDegrees(Math.toDegrees(Math.atan2(targetPos.y() - localizer.pose().y(), targetPos.x() - localizer.pose().x()) - localizer.pose().heading()));
     }
     public boolean facingZero() { return orientation.facingZero(); }
     public double angle(Telemetry telemetry) { return orientation.currentAngle(telemetry); }
     public double error() { return pdController.getError(); }
     public boolean isReady() { return pdController.atTarget(); }
 
-    public void update(Telemetry telemetry) {
-        double targetAngle = targetAngleFromPos();
-        setTargetAngle(targetAngle, telemetry);
+    public void update(Telemetry telemetry, double targetAngleOverride) {
+        if (targetAngleOverride != 0.0)
+            setTargetAngle(targetAngleOverride, telemetry);
+        else {
+            double targetAngle = targetAngleFromPos();
+            setTargetAngle(targetAngle, telemetry);
+        }
         double pow = pdController.calculate(targetAngle, orientation.currentAngle(telemetry));
         orientation.updateMotorPow(pow);
+
+        telemetry.addData("pos to angle calculation", "X: %.2f, Y: %.2f, global target angle %.2f, with normal heading: %.2f resulting angle: %.2f",
+                -(targetPos.x() - localizer.pose().x()),
+                targetPos.y() - localizer.pose().y(),
+                Math.toDegrees(Math.atan2(-(targetPos.x() - localizer.pose().x()), targetPos.y() - localizer.pose().y()) - localizer.pose().heading()),
+                Math.toDegrees(localizer.pose().heading()),
+                targetAngle
+        );
         telemetry.addData("Orientation power", pow);
         telemetry.addData("orientation pidfs contributions", "kP: %e kI %e kD %e kF %e kS %e",
                 pdController.getP(), pdController.getI(), pdController.getD(), pdController.getF(), pdController.getS());

@@ -31,14 +31,13 @@ public class Robot {
         follower = Constants.create(hw);
         localizer = (PinpointLocalizerEx) follower.localizer;
         flywheel = new Flywheel(hw);
-        /*
+
         intake     = new Intake(hw);
         transfer   = new Transfer(hw);
         flywheel   = new Flywheel(hw);
         ramp       = new FlowerRamp(hw);
         stopper    = new Stopper(hw);
 
-         */
         driver     = new DriveController(localizer, follower, telemetry);
     }
 

@@ -18,21 +18,48 @@ import org.firstinspires.ftc.teamcode.config.RobotConfig;
 import org.firstinspires.ftc.teamcode.subsystems.PinpointLocalizerEx;
 public class Constants {
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-            c.frontLeftName.set(DriveConfig.FRONT_LEFT_CONFIG_NAME);
-            c.frontRightName.set(DriveConfig.FRONT_RIGHT_CONFIG_NAME);
-            c.backLeftName.set(DriveConfig.BACK_LEFT_CONFIG_NAME);
-            c.backRightName.set(DriveConfig.BACK_RIGHT_CONFIG_NAME);
+            c.frontLeftName.set(DriveConfig.NAMES.FRONT_LEFT_CONFIG_NAME);
+            c.frontRightName.set(DriveConfig.NAMES.FRONT_RIGHT_CONFIG_NAME);
+            c.backLeftName.set(DriveConfig.NAMES.BACK_LEFT_CONFIG_NAME);
+            c.backRightName.set(DriveConfig.NAMES.BACK_RIGHT_CONFIG_NAME);
 
-            c.frontLeftDirection.set(DriveConfig.FRONT_LEFT_DIR);
-            c.frontRightDirection.set(DriveConfig.FRONT_RIGHT_DIR);
-            c.backLeftDirection.set(DriveConfig.BACK_LEFT_DIR);
-            c.backRightDirection.set(DriveConfig.BACK_RIGHT_DIR);
+            c.frontLeftDirection.set(DriveConfig.DIRECTIONS.FRONT_LEFT);
+            c.frontRightDirection.set(DriveConfig.DIRECTIONS.FRONT_RIGHT);
+            c.backLeftDirection.set(DriveConfig.DIRECTIONS.BACK_LEFT);
+            c.backRightDirection.set(DriveConfig.DIRECTIONS.BACK_RIGHT);
     });
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set(RobotConfig.PINPOINT);
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         c.xPodOffset.set(-5.207717); // x -1.99263IN y -5.207717IN
-        c.yPodOffset.set(-2.115769); // y 5.385512IN x -2.115769IN
+        c.yPodOffset.set(-3.24); // y 5.385512IN x -2.115769IN
+        // 17.1 6.5
+        //2,4  0.0
+        //3,2 -2.4
+        //2,4 -0.5
+        // 2.1 0.2
+        //2.5 0.2
+        //1.8 0.1
+        /*
+            c.xPodOffset.set(-1.481783108448419);
+            c.yPodOffset.set(-3.4170409074918497);
+
+            c.xPodOffset.set(-3.042674928199588);
+            c.yPodOffset.set(-3.2974390345295586);
+
+
+
+    c.xPodOffset.set(-3.060254975566714);
+    c.yPodOffset.set(-4.566483985720658);
+
+        c.xPodOffset.set(-1.2423361380269209);
+    c.yPodOffset.set(0.2754729939258005); // ochiometric
+
+        c.xPodOffset.set(-23.97181713674951);
+    c.yPodOffset.set(13.209312619186763);
+
+    -31.8 15.1 1.0122 0,4806
+         */
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.globalDistanceUnit.set(DistanceUnit.INCH);

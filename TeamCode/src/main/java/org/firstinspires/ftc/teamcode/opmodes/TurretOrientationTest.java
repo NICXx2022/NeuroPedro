@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.subsystems.PinpointLocalizerEx;
 public class TurretOrientationTest extends LinearOpMode {
     private TurretOrientationController orientation;
     private Robot robot;
+    boolean angleOverride = true;
 
     @Override
     public void runOpMode() {
@@ -40,7 +41,10 @@ public class TurretOrientationTest extends LinearOpMode {
             if (gamepad1.optionsWasPressed()) { robot.driver.resetFieldCentricZeroHeading(); }
 
             orientation.setTargetPos(Vector2D.cartesian(targetX, targetY));
-            orientation.update(telemetry);
+            if (angleOverride)
+                orientation.update(telemetry, targetAngle + 1e-5);
+            else
+                orientation.update(telemetry, 0.0);
 
             if (gamepad1.dpadUpWasPressed()) targetY += 10;
             if (gamepad1.dpadDownWasPressed()) targetY -= 10;
@@ -49,6 +53,13 @@ public class TurretOrientationTest extends LinearOpMode {
             if (gamepad1.leftBumperWasPressed()) targetAngle -= 10;
             if (gamepad1.rightBumperWasPressed()) targetAngle += 10;
             if (gamepad1.crossWasPressed()) orientation.resetEncoder();
+            if (gamepad1.circleWasPressed()) angleOverride = !angleOverride;
+            if (gamepad1.left_trigger >= 0.2) robot.intake.in();
+            else robot.intake.turnOff();
+            if (gamepad1.cross) robot.intake.eject();
+            if (gamepad1.right_trigger >= 0.2) robot.transfer.feed();
+            else robot.transfer.idle();
+            if (gamepad1.circle) robot.transfer.eject();
             robot.update();
             addTelemetry();
         }
@@ -57,6 +68,7 @@ public class TurretOrientationTest extends LinearOpMode {
     public void addTelemetry() {
         robot.driver.addTelemetry();
         robot.localizer.addTelemetry(telemetry);
+        telemetry.addData("angle override", this.angleOverride);
         telemetry.addData("is facing zero", orientation.facingZero());
         telemetry.addData("orientation angle", orientation.angle(telemetry));
         telemetry.addData("angle error", orientation.error());
