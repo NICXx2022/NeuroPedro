@@ -7,7 +7,7 @@ import java.util.Map;
 
 public class TransferConfig {
     public static final String TRANSFER_NAME = "index";
-    public static final DcMotorSimple.Direction TRANSFER_DIR = DcMotorSimple.Direction.REVERSE;
+    public static final DcMotorSimple.Direction TRANSFER_DIR = DcMotorSimple.Direction.FORWARD;
     public enum TRANSFER_STATE {
         IDLE,
         FEEDING,
@@ -29,8 +29,8 @@ public class TransferConfig {
     public static Map<TRANSFER_STATE, TransferState> TRANSFER_STATES = new HashMap<>();
     static {
         TRANSFER_STATES.put(TRANSFER_STATE.IDLE, new TransferState("IDLE", TRANSFER_STATE.IDLE, 0.0));
-        TRANSFER_STATES.put(TRANSFER_STATE.FEEDING, new TransferState("FEEDING", TRANSFER_STATE.FEEDING, 0.8));
-        TRANSFER_STATES.put(TRANSFER_STATE.REVERSING, new TransferState("REVERSING", TRANSFER_STATE.REVERSING, -0.8));
+        TRANSFER_STATES.put(TRANSFER_STATE.FEEDING, new TransferState("FEEDING", TRANSFER_STATE.FEEDING, 1.0));
+        TRANSFER_STATES.put(TRANSFER_STATE.REVERSING, new TransferState("REVERSING", TRANSFER_STATE.REVERSING, -1.0));
     }
     public static final TRANSFER_STATE DEFAULT_TRANSFER_STATE = TRANSFER_STATE.IDLE;
 }

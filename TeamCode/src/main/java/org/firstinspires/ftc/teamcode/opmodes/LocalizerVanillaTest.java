@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.control;
+package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -30,12 +30,19 @@ public class LocalizerVanillaTest extends LinearOpMode {
         pinpoint.setEncoderDirections(
                 GoBildaPinpointDriver.EncoderDirection.FORWARD,
                 GoBildaPinpointDriver.EncoderDirection.REVERSED);
+
+        fl.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        fr.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        bl.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        br.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
         pinpoint.resetPosAndIMU();
         waitForStart();
 
         while (pinpoint.getDeviceStatus() != GoBildaPinpointDriver.DeviceStatus.READY) {
             pinpoint.update();
             telemetry.addData("Status", pinpoint.getDeviceStatus());
+            telemetry.update();
         }
 
         while (opModeIsActive()) {

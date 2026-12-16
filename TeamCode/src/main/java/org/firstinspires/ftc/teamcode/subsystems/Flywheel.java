@@ -38,7 +38,12 @@ public class Flywheel {
         }
     }
 
-    public FlywheelConfig.FlywheelState state() { return state; }
+    public FlywheelConfig.FlywheelState state() {
+        if (pidfController.atTarget())
+            return FlywheelConfig.FlywheelState.READY;
+        else
+            return FlywheelConfig.FlywheelState.SPINNING_UP;
+    }
     public boolean isReady() { return state == FlywheelConfig.FlywheelState.READY; }
     public double velocity() { return motor.getVelocity(); }
 
