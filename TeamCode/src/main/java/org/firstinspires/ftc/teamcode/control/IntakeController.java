@@ -11,10 +11,11 @@ import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 
 /**
  * State machine intake + gate + transfer, pe baza senzorilor din Storage.
- *   IDLE         - totul oprit, gate inchis
- *   INTAKING     - gate deschis, intake + transfer inainte
- *   FULL         - 4 elemente inauntru => gate inchis, oprit, cererile ignorate (G407)
- *   FEEDING      - se trage: transfer inainte; gate + intake doar daca mai e loc
+ * GATE: deschis mereu cat sunt sub 4 elemente inauntru; inchis doar la 4 (G407).
+ *   IDLE         - intake + transfer oprite
+ *   INTAKING     - intake + transfer inainte
+ *   FULL         - 4 elemente inauntru => gate inchis, oprit, cererile ignorate
+ *   FEEDING      - se trage: transfer inainte; intake doar daca mai e loc
  *   EJECT_OUT    - plin si un element sta la gura intake-ului: gate inchis, intake invers
  *   EJECT_MANUAL - gate deschis, tot invers cat tine soferul
  * Prioritate: eject manual > al 5-lea element > tragere > FULL > intake.
@@ -103,10 +104,11 @@ public class IntakeController {
         else if (wantIntake && now >= pauseUntil)   setState(State.INTAKING, now);
         else                                        setState(State.IDLE, now);
 
+        // gate: deschis cat mai e loc, inchis la 4
         switch (state) {
-            case INTAKING: output(1, 1, true);                    break;
-            case FEEDING:  output(full ? 0 : 1, 1, !full);        break;   // intra altele doar daca mai e loc
-            default:       output(0, 0, false);                   break;
+            case INTAKING: output(1, 1, !full);             break;
+            case FEEDING:  output(full ? 0 : 1, 1, !full);  break;   // intra altele doar daca mai e loc
+            default:       output(0, 0, !full);             break;   // IDLE: deschis, FULL: inchis
         }
     }
 

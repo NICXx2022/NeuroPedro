@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class GateConfig {
-    public static final String GATE_NAME = "gate";
+    public static final String GATE_NAME = "sorter ramp";
     public enum GATE_STATE {
         CLOSED,
         OPEN
@@ -27,8 +27,8 @@ public class GateConfig {
     public static Map<GATE_STATE, GateState> GATE_STATES = new HashMap<>();
     // TODO: fix gate positions
     static {
-        GATE_STATES.put(GATE_STATE.CLOSED, new GateState(GATE_STATE.CLOSED, 0.0, "CLOSED"));
-        GATE_STATES.put(GATE_STATE.OPEN, new GateState(GATE_STATE.OPEN, 0.5, "OPEN"));
+        GATE_STATES.put(GATE_STATE.CLOSED, new GateState(GATE_STATE.CLOSED, 0.62, "CLOSED"));
+        GATE_STATES.put(GATE_STATE.OPEN, new GateState(GATE_STATE.OPEN, 0.49, "OPEN"));
     }
 
     public static final Servo.Direction GATE_DIR = Servo.Direction.FORWARD;
