@@ -4,60 +4,79 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.acmerobotics.dashboard.config.Config;
 
+@Config
 public class DriveConfig {
-    // valori verificate pe robot)
-    public static final String FRONT_LEFT_CONFIG_NAME = "frontLeft";
-    public static final String FRONT_RIGHT_CONFIG_NAME = "flywheel";
-    public static final String BACK_LEFT_CONFIG_NAME   = "backLeft";
-    public static final String BACK_RIGHT_CONFIG_NAME  = "backRight";
-    public static final DcMotorSimple.Direction FRONT_LEFT_DIR  = DcMotorSimple.Direction.FORWARD;
-    public static final DcMotorSimple.Direction FRONT_RIGHT_DIR   = DcMotorSimple.Direction.REVERSE;
-    public static final DcMotorSimple.Direction BACK_LEFT_DIR = DcMotorSimple.Direction.FORWARD;
-    public static final DcMotorSimple.Direction BACK_RIGHT_DIR = DcMotorSimple.Direction.REVERSE;
-    public static final double  STRAFE_MULTIPLIER = 1.3;
-    // Field-centric: ce unghi al terenului inseamna "stick stanga in sus"
-    public static final double  FIELD_CENTRIC_ZERO_DEG = 0.0;
-    // 0 => in fata = directia din fata de la initializare robot
-    // 0 = spre dreapta (+X), 90 = spre sus (+Y), 180 = spre stupuri (-X), -90 = spre jos (-Y)
-    public static double MAX_FIELD_SMOOTHING = 0.5; // TODO: LOWER
-    public static boolean USE_FIELD_SMOOTHING = true;
-    public static double SMOOTHING_TRESHOLD = 24.0; // INCHES
-    public enum DRIVE_MODE {
-        FIELD_CENTRIC,
-        ROBOT_CENTRIC
+    public static class Names {
+        public String FRONT_LEFT_CONFIG_NAME = "frontLeft";
+        public String FRONT_RIGHT_CONFIG_NAME = "frontRight";
+        public String BACK_LEFT_CONFIG_NAME = "backLeft";
+        public String BACK_RIGHT_CONFIG_NAME = "backRight";
     }
-    public static final DRIVE_MODE DEFAULT_DRIVE_MODE = DRIVE_MODE.FIELD_CENTRIC;
-    public enum DRIVE_SPEED_LEVEL {
-        NORMAL,
-        SLOW_MODE
 
+    public static class Directions {
+        public DcMotorSimple.Direction FRONT_LEFT = DcMotorSimple.Direction.FORWARD;
+        public DcMotorSimple.Direction FRONT_RIGHT = DcMotorSimple.Direction.REVERSE;
+        public DcMotorSimple.Direction BACK_LEFT = DcMotorSimple.Direction.FORWARD;
+        public DcMotorSimple.Direction BACK_RIGHT = DcMotorSimple.Direction.REVERSE;
     }
-    public static class DriveSpeedLevel {
-        protected final DRIVE_SPEED_LEVEL level;
-        protected final double power;
-        protected final String name;
-        private DriveSpeedLevel(DRIVE_SPEED_LEVEL type, double power, String name) {
-            this.level = type;
-            this.power = power;
-            this.name = name;
+
+    public static class GeneralTuning {
+        public double STRAFE_MULTIPLIER = 1.3;
+    }
+
+    public static class Smoothing {
+        public double MAX_POWER = 0.5; // TODO: LOWER
+        public boolean ACTIVE = false;
+        public double TRESHOLD = 24.0; // INCHES
+    }
+
+    public static class Mode {
+        public enum MODE {
+            FIELD_CENTRIC,
+            ROBOT_CENTRIC
         }
-        public DRIVE_SPEED_LEVEL level() {
-            return level;
+
+        public MODE DEFAULT = Mode.MODE.FIELD_CENTRIC;
+        public double FIELD_CENTRIC_ZERO_DEG = 0.0;
+    }
+
+    public static class Speed {
+        public enum LEVEL {
+            NORMAL,
+            SLOW_MODE
         }
-        public double power() {
-            return power;
+        public static class SpeedLevel {
+            private double power;
+            private String name;
+
+            private SpeedLevel(double power, String name) {
+                this.power = power;
+                this.name = name;
+            }
+
+            public double power() {
+                return power;
+            }
+
+            public String name() {
+                return name;
+            }
         }
-        public String name() {
-            return name;
-        }
-    };
-    public static final Map<DRIVE_SPEED_LEVEL, DriveSpeedLevel> DRIVE_SPEED_LEVELS = new HashMap<>();
+        public Map<LEVEL, SpeedLevel> LEVELS = new HashMap<>();
+        public LEVEL DEFAULT = LEVEL.NORMAL;
+    }
+    public static Smoothing SMOOTHING = new Smoothing();
+    public static Names NAMES = new Names();
+    public static Directions DIRECTIONS = new Directions();
+    public static GeneralTuning GENERAL_TUNING = new GeneralTuning();
+    public static Mode MODE = new Mode();
+    public static Speed SPEED = new Speed();
+
     static {
-        DRIVE_SPEED_LEVELS.put(DRIVE_SPEED_LEVEL.NORMAL,
-                new DriveSpeedLevel(DRIVE_SPEED_LEVEL.NORMAL, 1.0, "NORMAL_MODE"));
-        DRIVE_SPEED_LEVELS.put(DRIVE_SPEED_LEVEL.SLOW_MODE,
-                new DriveSpeedLevel(DRIVE_SPEED_LEVEL.SLOW_MODE, 0.4, "SLOW_MODE"));
+        SPEED.LEVELS.put(Speed.LEVEL.NORMAL, new Speed.SpeedLevel(1.0, "NORMAL_MODE"));
+        SPEED.LEVELS.put(Speed.LEVEL.SLOW_MODE, new Speed.SpeedLevel(0.4, "SLOW_MODE"));
     }
-    public static final DriveSpeedLevel DEFAULT_SPEED_LEVEL = DRIVE_SPEED_LEVELS.get(DRIVE_SPEED_LEVEL.NORMAL);
 }
+

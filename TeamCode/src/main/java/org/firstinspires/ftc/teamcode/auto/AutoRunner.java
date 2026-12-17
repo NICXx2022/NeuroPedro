@@ -12,7 +12,6 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.config.AutoConfig;
 import org.firstinspires.ftc.teamcode.config.FieldConfig;
-import org.firstinspires.ftc.teamcode.control.ShotTable;
 import org.firstinspires.ftc.teamcode.utility.MathUtil;
 
 import java.util.ArrayList;
@@ -21,8 +20,8 @@ import java.util.List;
 /**
  * Ruleaza o lista de pasi, unul dupa altul. Coordonatele se dau pentru ROSU; daca blue == true
  * se oglindesc fata de centrul terenului. Dupa PARK_BY_SECONDS sare direct la parcare.
- * Mecanismele lipsa (null in Robot) sunt sarite - traseele merg oricum.
- * Intake-ul, gate-ul si transferul se comanda DOAR prin robot.intakeCtl (state machine-ul cu senzori).
+ * Tureta + flywheel: prin robot.shotController (viteza flywheel-ului o calculeaza el din distanta).
+ * Intake, gate, transfer: DOAR prin robot.intakeCtl (state machine-ul cu senzori).
  */
 public class AutoRunner {
     public interface Step {
@@ -80,15 +79,11 @@ public class AutoRunner {
         autoTimer.reset();
         // state machine-ul trebuie sa stie ce nectar e advers
         if (robot.intakeCtl != null) robot.intakeCtl.setAlliance(blue);
-        // tureta tinteste de la inceput primul cos la care se trage
+        // tureta + flywheel tintesc de la inceput primul cos la care se trage (flywheel-ul porneste spre viteza lui)
         Vector2D first = hive(FieldConfig.CLOSE_HIVE_POS);
         for (Step s : steps) if (s instanceof Shoot) { first = ((Shoot) s).hive; break; }
-        robot.turret.setTargetPos(first);
-        robot.turret.setTracking(true);
-        // flywheel-ul porneste de la inceput spre viteza primei trageri (ajunge la turatie cat merge robotul)
-        if (robot.flywheel != null) {
-            robot.flywheel.spinUp(ShotTable.lookup(robot.localizer.distFromPoint(first)).velocity);
-        }
+        robot.shotController.setTarget(first);
+        robot.shotController.setTracking(true);
         next();
     }
 
@@ -122,7 +117,6 @@ public class AutoRunner {
 
     private void finish() {
         stopMechanisms();
-        if (robot.flywheel != null) robot.flywheel.spinUp(0.0);
         robot.follower.hold(robot.localizer.pose());
     }
 
@@ -131,6 +125,8 @@ public class AutoRunner {
         t.addData("Pas", "%d/%d  %s  (%.1f s)", Math.min(index + 1, steps.size()), steps.size(), name, stepTimer.seconds());
         t.addData("Timp", "%.1f s%s", autoTimer.seconds(), parkForced ? "   PARCARE FORTATA" : "");
         t.addData("Ultima tragere", lastShot);
+        t.addData("Gata de tras", "tureta %s  flywheel %s",
+                robot.shotController.isAimed() ? "DA" : "nu", robot.shotController.flywheelReady() ? "DA" : "nu");
         if (robot.intakeCtl != null) robot.intakeCtl.addTelemetry(t);
     }
 
@@ -171,7 +167,7 @@ public class AutoRunner {
 
     private void stopMechanisms() {
         feed(false);
-        robot.turret.setHoldForShot(false);
+        robot.shotController.setHoldForShot(false);
         if (robot.ramp != null) robot.ramp.stow();
     }
 
@@ -205,16 +201,13 @@ public class AutoRunner {
         public String name() { return feeding ? "TRAGE (alimentare)" : "TRAGE (asteapta aim / flywheel)"; }
         public void start() {
             feeding = false;
-            robot.turret.setTargetPos(hive);
-            robot.turret.setTracking(true);
-            robot.turret.setHoldForShot(true);    // fara unwind cat se trage
+            robot.shotController.setTarget(hive);       // tureta + viteza flywheel-ului pt cosul asta
+            robot.shotController.setTracking(true);
+            robot.shotController.setHoldForShot(true);  // fara unwind cat se trage
         }
         public boolean update() {
-            if (robot.flywheel != null) {
-                robot.flywheel.spinUp(ShotTable.lookup(robot.localizer.distFromPoint(hive)).velocity);
-            }
             if (!feeding) {
-                boolean ready = robot.turret.isAimed() && (robot.flywheel == null || robot.flywheel.isReady());
+                boolean ready = robot.shotController.readyToShoot();
                 boolean timeout = stepTimer.seconds() > AutoConfig.SHOT_PREPARE_TIMEOUT;
                 if (ready || timeout) {
                     feeding = true;
@@ -226,7 +219,7 @@ public class AutoRunner {
             }
             if (feedTimer.seconds() >= AutoConfig.SHOT_FEED_SECONDS) {
                 feed(false);
-                robot.turret.setHoldForShot(false);
+                robot.shotController.setHoldForShot(false);
                 return true;
             }
             return false;

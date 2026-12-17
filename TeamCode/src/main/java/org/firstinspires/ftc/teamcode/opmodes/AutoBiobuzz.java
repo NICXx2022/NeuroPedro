@@ -60,7 +60,7 @@ public class AutoBiobuzz extends LinearOpMode {
             }
 
             errors.run("Pinpoint", () -> robot.localizer.update());
-            robot.turret.readEncoder();
+            robot.shotController.readEncoder();
 
             errors.showOnTelemetry();
             telemetry.addData("Scenariu (D-pad sus/jos)", s.label);
@@ -70,7 +70,7 @@ public class AutoBiobuzz extends LinearOpMode {
             telemetry.addData("Pinpoint", robot.localizer.status());
             telemetry.addData("Pozitie aplicata", robot.localizer.startPoseApplied() ? "DA" : "astept READY...");
             robot.localizer.addTelemetry(telemetry);
-            telemetry.addData("Tureta", "%.1f°  (trebuie ~0 la start)", robot.turret.angle());
+            telemetry.addData("Tureta", "%.1f°  (trebuie ~0 la start)", robot.shotController.turretAngle());
             telemetry.update();
         }
         if (isStopRequested()) return;
@@ -91,7 +91,7 @@ public class AutoBiobuzz extends LinearOpMode {
 
             errors.showOnTelemetry();
             auto.addTelemetry(telemetry);
-            robot.turret.addTelemetry(telemetry);
+            robot.shotController.addTelemetry(telemetry);
             robot.localizer.addTelemetry(telemetry);
             telemetry.update();
         }
