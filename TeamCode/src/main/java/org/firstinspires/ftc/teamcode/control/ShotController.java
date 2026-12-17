@@ -16,9 +16,15 @@ import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 import org.firstinspires.ftc.teamcode.utility.GeneralUtils;
 
 public class ShotController {
+    // cat timp trebuie sa stea tureta pe tinta ca sa zicem ca e gata (filtreaza trecerile rapide prin tinta)
+    private static final double AIM_STABLE_SECONDS = 0.1;
+
     private TurretOrientationController orientation;
     private FlywheelSpeedController speedController;
     private Vector2D targetPos;
+    private final ElapsedTime onTargetTimer = new ElapsedTime();
+    private boolean onTarget = false;
+
     public ShotController(HardwareMap hw, PinpointLocalizerEx localizer) {
         orientation = new TurretOrientationController(hw, localizer);
         speedController = new FlywheelSpeedController(hw, localizer);
@@ -39,18 +45,25 @@ public class ShotController {
     public void update() {
         this.orientation.update();
         this.speedController.update();
+
+        boolean now = orientation.isReady();
+        if (now && !onTarget) onTargetTimer.reset();
+        onTarget = now;
     }
 
-    // ---------------- pentru autonomie (doar trimit mai departe la tureta / flywheel)
-    public void setTracking(boolean on)    { orientation.setTracking(on); }
-    /** true = fara unwind cat se trage. */
-    public void setHoldForShot(boolean on) { orientation.setHoldForShot(on); }
-    public boolean isAimed()               { return orientation.isAimed(); }
-    public boolean flywheelReady()         { return speedController.ready(); }
+    // ---------------- pentru autonomie (doar citesc starea turetei / flywheel-ului)
+    /** Tureta e pe tinta de cel putin AIM_STABLE_SECONDS. */
+    public boolean isAimed()       { return onTarget && onTargetTimer.seconds() >= AIM_STABLE_SECONDS; }
+    public boolean flywheelReady() { return speedController.ready(); }
     /** Tureta tinteste stabil SI flywheel-ul e la viteza. */
-    public boolean readyToShoot()          { return isAimed() && flywheelReady(); }
-    /** Doar citeste encoderul turetei (pt INIT, fara sa o miste). */
-    public void readEncoder()              { orientation.readEncoder(); }
-    public double turretAngle()            { return orientation.angle(); }
-    public void addTelemetry(Telemetry t)  { orientation.addTelemetry(t); }
+    public boolean readyToShoot()  { return isAimed() && flywheelReady(); }
+    public double turretAngle()    { return orientation.angle(); }
+    public Vector2D target()       { return targetPos; }
+
+    public void addTelemetry(Telemetry t) {
+        t.addData("Tureta", "unghi %.1f°  eroare %.1f°  tintit: %s",
+                orientation.angle(), orientation.error(), isAimed() ? "DA" : "nu");
+        t.addData("Flywheel", flywheelReady() ? "la viteza" : "accelereaza");
+        t.addData("Tinta", "X %.1f  Y %.1f", targetPos.x(), targetPos.y());
+    }
 }

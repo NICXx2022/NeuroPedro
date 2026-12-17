@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * Ruleaza o lista de pasi, unul dupa altul. Coordonatele se dau pentru ROSU; daca blue == true
  * se oglindesc fata de centrul terenului. Dupa PARK_BY_SECONDS sare direct la parcare.
- * Tureta + flywheel: prin robot.shotController (viteza flywheel-ului o calculeaza el din distanta).
+ * Tureta + flywheel: prin robot.shotController (urmaresc mereu tinta; viteza flywheel-ului vine din distanta).
  * Intake, gate, transfer: DOAR prin robot.intakeCtl (state machine-ul cu senzori).
  */
 public class AutoRunner {
@@ -48,6 +48,14 @@ public class AutoRunner {
 
     // ================================================================ coordonate
 
+    /** Unghi in grade adus in (-180, 180]. */
+    private static double wrapDeg(double deg) {
+        deg %= 360.0;
+        if (deg > 180.0) deg -= 360.0;
+        if (deg <= -180.0) deg += 360.0;
+        return deg;
+    }
+
     public Pose pose(double[] red) {
         double x = red[0], y = red[1], h = red[2];
         if (blue) {
@@ -56,7 +64,7 @@ public class AutoRunner {
             y = L - y;
             h += 180.0;
         }
-        return new Pose(x, y, Math.toRadians(MathUtil.wrapDeg(h)));
+        return new Pose(x, y, Math.toRadians(wrapDeg(h)));
     }
 
     public Vector2D hive(Vector2D red) {
@@ -79,11 +87,8 @@ public class AutoRunner {
         autoTimer.reset();
         // state machine-ul trebuie sa stie ce nectar e advers
         if (robot.intakeCtl != null) robot.intakeCtl.setAlliance(blue);
-        // tureta + flywheel tintesc de la inceput primul cos la care se trage (flywheel-ul porneste spre viteza lui)
-        Vector2D first = hive(FieldConfig.CLOSE_HIVE_POS);
-        for (Step s : steps) if (s instanceof Shoot) { first = ((Shoot) s).hive; break; }
-        robot.shotController.setTarget(first);
-        robot.shotController.setTracking(true);
+        // tureta + flywheel tintesc de la inceput primul cos la care se trage
+        aimAtNextShot(-1);
         next();
     }
 
@@ -132,11 +137,21 @@ public class AutoRunner {
 
     // ================================================================ ajutoare
 
+    /** Tureta + flywheel spre cosul primei trageri de dupa pasul 'after' (ca sa fie gata cand ajunge acolo). */
+    private void aimAtNextShot(int after) {
+        for (int i = after + 1; i < steps.size(); i++) {
+            if (steps.get(i) instanceof Shoot) {
+                robot.shotController.setTarget(((Shoot) steps.get(i)).hive);
+                return;
+            }
+        }
+    }
+
     /** Linie dreapta de la pozitia curenta; heading-ul termina rotirea la 80% din drum. */
     private void followLine(Pose to) {
         Pose from = robot.localizer.pose();
         final double h0 = from.heading();
-        final double dh = Math.toRadians(MathUtil.wrapDeg(Math.toDegrees(to.heading() - h0)));
+        final double dh = Math.toRadians(wrapDeg(Math.toDegrees(to.heading() - h0)));
         Path path = line(new Pose(from.x(), from.y(), h0), new Pose(to.x(), to.y(), h0 + dh))
                 .heading((curve, s) -> h0 + dh * Math.min(1.0, s / 0.8));
         robot.follower.follow(path);
@@ -150,7 +165,7 @@ public class AutoRunner {
         double fwd  =  dx * Math.cos(h) + dy * Math.sin(h);
         double left = -dx * Math.sin(h) + dy * Math.cos(h);
         double n = Math.max(Math.hypot(fwd, left), 1e-6);
-        double errDeg = MathUtil.wrapDeg(Math.toDegrees(target.heading() - h));
+        double errDeg = wrapDeg(Math.toDegrees(target.heading() - h));
         double turn = MathUtil.clamp(errDeg * 0.02, -0.3, 0.3);
         robot.follower.manual(new DrivePowers(power * fwd / n, power * left / n, turn));
     }
@@ -167,7 +182,6 @@ public class AutoRunner {
 
     private void stopMechanisms() {
         feed(false);
-        robot.shotController.setHoldForShot(false);
         if (robot.ramp != null) robot.ramp.stow();
     }
 
@@ -201,9 +215,7 @@ public class AutoRunner {
         public String name() { return feeding ? "TRAGE (alimentare)" : "TRAGE (asteapta aim / flywheel)"; }
         public void start() {
             feeding = false;
-            robot.shotController.setTarget(hive);       // tureta + viteza flywheel-ului pt cosul asta
-            robot.shotController.setTracking(true);
-            robot.shotController.setHoldForShot(true);  // fara unwind cat se trage
+            robot.shotController.setTarget(hive);   // tureta + viteza flywheel-ului pt cosul asta
         }
         public boolean update() {
             if (!feeding) {
@@ -219,7 +231,7 @@ public class AutoRunner {
             }
             if (feedTimer.seconds() >= AutoConfig.SHOT_FEED_SECONDS) {
                 feed(false);
-                robot.shotController.setHoldForShot(false);
+                aimAtNextShot(index);   // tureta pleaca deja spre urmatoarea tinta
                 return true;
             }
             return false;

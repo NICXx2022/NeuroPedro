@@ -1,10 +1,12 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
+import com.pedropathing.math.Pose;
 import com.pedropathing.math.Vector2D;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.PoseStorage;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.auto.AutoRunner;
@@ -43,6 +45,8 @@ public class AutoBiobuzz extends LinearOpMode {
         boolean blue = false;
         double waitT = AutoConfig.DEFAULT_WAIT_SECONDS;
         boolean changed = true;
+        Pose startPose = null;
+        boolean poseApplied = false;
 
         while (opModeInInit()) {
             if (gamepad1.dpadUpWasPressed())    { sel = (sel + all.length - 1) % all.length; changed = true; }
@@ -54,22 +58,25 @@ public class AutoBiobuzz extends LinearOpMode {
 
             Scenario s = all[sel];
             if (changed) {
-                AutoRunner tmp = new AutoRunner(robot, blue);
-                robot.localizer.setStartPose(tmp.pose(s.startTop ? AutoConfig.START_TOP : AutoConfig.START_BOTTOM));
+                startPose = new AutoRunner(robot, blue).pose(s.startTop ? AutoConfig.START_TOP : AutoConfig.START_BOTTOM);
+                poseApplied = false;
                 changed = false;
             }
 
             errors.run("Pinpoint", () -> robot.localizer.update());
-            robot.shotController.readEncoder();
+            // pozitia de start se pune doar dupa ce Pinpoint-ul a terminat calibrarea (READY), altfel se pierde
+            if (!poseApplied && robot.localizer.isAvailable()) {
+                robot.localizer.setPose(startPose);
+                poseApplied = true;
+            }
 
             errors.showOnTelemetry();
             telemetry.addData("Scenariu (D-pad sus/jos)", s.label);
             telemetry.addData("Alianta (D-pad st/dr)", blue ? "ALBASTRU" : "ROSU");
             if (s == Scenario.S2_WAIT) telemetry.addData("Timp t (L1/R1)", "%.1f s", waitT);
             telemetry.addData("Start", s.startTop ? "SUS" : "JOS");
-            telemetry.addData("Pinpoint", robot.localizer.status());
-            telemetry.addData("Pozitie aplicata", robot.localizer.startPoseApplied() ? "DA" : "astept READY...");
-            robot.localizer.addTelemetry(telemetry);
+            telemetry.addData("Pozitie aplicata", poseApplied ? "DA" : "astept READY...");
+            addPose(telemetry, robot);
             telemetry.addData("Tureta", "%.1f°  (trebuie ~0 la start)", robot.shotController.turretAngle());
             telemetry.update();
         }
@@ -77,24 +84,36 @@ public class AutoBiobuzz extends LinearOpMode {
 
         // daca s-a dat PLAY inainte ca Pinpoint-ul sa termine calibrarea
         ElapsedTime wait = new ElapsedTime();
-        while (opModeIsActive() && !robot.localizer.startPoseApplied() && wait.seconds() < 1.0) {
+        while (opModeIsActive() && !poseApplied && wait.seconds() < 1.0) {
             robot.localizer.update();
+            if (robot.localizer.isAvailable()) {
+                robot.localizer.setPose(startPose);
+                poseApplied = true;
+            }
         }
 
         AutoRunner auto = build(robot, all[sel], blue, waitT);
         auto.start();
 
         while (opModeIsActive()) {
-            errors.run("Robot", robot::update);
             errors.run("Auto", auto::update);
-            if (robot.localizer.isAvailable()) PoseStorage.save(robot.localizer.pose());
 
+            // telemetria se adauga INAINTE de robot.update(): Robot.update() o trimite (debug.update())
             errors.showOnTelemetry();
+            if (!poseApplied) telemetry.addLine("!!! POZITIA DE START NU S-A APLICAT (Pinpoint nu era READY) !!!");
             auto.addTelemetry(telemetry);
             robot.shotController.addTelemetry(telemetry);
-            robot.localizer.addTelemetry(telemetry);
-            telemetry.update();
+            addPose(telemetry, robot);
+
+            errors.run("Robot", robot::update);
+            if (robot.localizer.isAvailable()) PoseStorage.save(robot.localizer.pose());
         }
+    }
+
+    private static void addPose(Telemetry t, Robot robot) {
+        Pose p = robot.localizer.pose();
+        t.addData("Pinpoint", robot.localizer.status());
+        t.addData("Pozitie", "X %.1f  Y %.1f  H %.1f°", p.x(), p.y(), Math.toDegrees(p.heading()));
     }
 
     private static AutoRunner build(Robot robot, Scenario s, boolean blue, double waitT) {

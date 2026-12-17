@@ -16,12 +16,17 @@ public class LocalizationTest extends LinearOpMode {
     @Override
     public void runOpMode() {
         Robot robot = new Robot(hardwareMap, telemetry);
-        robot.localizer.setStartPose(new Pose(0.0, 0.0, 0.0));
+        boolean zeroed = false;
 
         while (opModeInInit()) {
             robot.localizer.update();
+            // (0, 0, 0) se pune doar dupa ce Pinpoint-ul e READY, altfel se pierde
+            if (!zeroed && robot.localizer.isAvailable()) {
+                robot.localizer.setPose(new Pose(0.0, 0.0, 0.0));
+                zeroed = true;
+            }
             telemetry.addData("Pinpoint", robot.localizer.status());
-            telemetry.addLine("NU misca robotul pana apare READY.");
+            telemetry.addLine(zeroed ? "READY - poti misca robotul" : "NU misca robotul pana apare READY.");
             telemetry.update();
         }
         if (isStopRequested()) return;
@@ -29,7 +34,7 @@ public class LocalizationTest extends LinearOpMode {
         while (opModeIsActive()) {
             if (gamepad1.crossWasPressed()) robot.localizer.setPose(new Pose(0.0, 0.0, 0.0));
 
-            robot.follower.update();   // doar Pinpoint + drive, tureta nu se misca
+            robot.follower.update();   // doar Pinpoint + drive, tureta si intake-ul nu se misca
             robot.follower.manual(new DrivePowers(
                     -gamepad1.left_stick_y * 0.5,    // inainte
                     -gamepad1.left_stick_x * 0.5,    // + = stanga (conventia Pedro)
