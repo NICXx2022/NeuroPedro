@@ -22,7 +22,7 @@ import java.util.List;
  * Ruleaza o lista de pasi, unul dupa altul. Coordonatele se dau pentru ROSU; daca blue == true
  * se oglindesc fata de centrul terenului. Dupa PARK_BY_SECONDS sare direct la parcare.
  * Mecanismele lipsa (null in Robot) sunt sarite - traseele merg oricum.
- * Intake-ul si transferul se comanda DOAR prin robot.intakeCtl (state machine-ul cu senzori).
+ * Intake-ul, gate-ul si transferul se comanda DOAR prin robot.intakeCtl (state machine-ul cu senzori).
  */
 public class AutoRunner {
     public interface Step {
@@ -78,13 +78,17 @@ public class AutoRunner {
 
     public void start() {
         autoTimer.reset();
-        // state machine-ul trebuie sa stie ce nectar e advers (G408)
+        // state machine-ul trebuie sa stie ce nectar e advers
         if (robot.intakeCtl != null) robot.intakeCtl.setAlliance(blue);
         // tureta tinteste de la inceput primul cos la care se trage
         Vector2D first = hive(FieldConfig.CLOSE_HIVE_POS);
         for (Step s : steps) if (s instanceof Shoot) { first = ((Shoot) s).hive; break; }
         robot.turret.setTargetPos(first);
         robot.turret.setTracking(true);
+        // flywheel-ul porneste de la inceput spre viteza primei trageri (ajunge la turatie cat merge robotul)
+        if (robot.flywheel != null) {
+            robot.flywheel.spinUp(ShotTable.lookup(robot.localizer.distFromPoint(first)).velocity);
+        }
         next();
     }
 
@@ -156,7 +160,6 @@ public class AutoRunner {
     }
 
     private void stopDrive() { robot.follower.manual(new DrivePowers(0.0, 0.0, 0.0)); }
-
 
     /** Tragere: transferul, intake-ul si gate-ul le comanda state machine-ul. */
     private void feed(boolean on) {

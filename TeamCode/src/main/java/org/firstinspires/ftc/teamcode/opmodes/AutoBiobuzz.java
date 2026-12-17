@@ -17,15 +17,16 @@ import org.firstinspires.ftc.teamcode.utility.ErrorReporter;
  *   D-pad sus / jos   = scenariul
  *   D-pad st / dr     = ROSU / ALBASTRU
  *   L1 / R1           = timpul t pt scenariul 2 (-0.5 / +0.5 s)
+ * Celule (pt ROSU): close = celula de jos (sus la start, are 3 nectar), far = celula de sus (sus dupa primul tip).
  */
 @Autonomous(name = "Auto BIOBUZZ", group = "Auto")
 public class AutoBiobuzz extends LinearOpMode {
 
     private enum Scenario {
-        S1_SIMPLE("1  - JOS: trage, floare stanga, parcare", false),
-        S2_WAIT  ("2  - SUS: asteapta t, trage, floare sus, trage, parcare", true),
-        S3_BOTTOM("3A - JOS: trage, floare stanga, trage, floare sus, trage, parcare", false),
-        S3_TOP   ("3B - SUS: trage, floare sus, trage, floare stanga, trage, parcare", true);
+        S1_SIMPLE("1  - JOS: trage jos, floare stanga, parcare (1 tip)", false),
+        S2_WAIT  ("2  - SUS: asteapta t, trage sus, floare sus, trage sus, parcare", true),
+        S3_BOTTOM("3A - JOS: trage jos, floare stanga, trage sus, floare sus, trage sus, parcare (2 tip-uri)", false),
+        S3_TOP   ("3B - SUS: trage jos, floare sus, trage sus, floare stanga, trage sus, parcare (2 tip-uri)", true);
 
         final String label;
         final boolean startTop;
@@ -98,17 +99,18 @@ public class AutoBiobuzz extends LinearOpMode {
 
     private static AutoRunner build(Robot robot, Scenario s, boolean blue, double waitT) {
         AutoRunner a = new AutoRunner(robot, blue);
-        Vector2D close = FieldConfig.CLOSE_HIVE_POS;
-        Vector2D far   = FieldConfig.FAR_HIVE_POS;
+        Vector2D close = FieldConfig.CLOSE_HIVE_POS;   // celula de jos: sus la START
+        Vector2D far   = FieldConfig.FAR_HIVE_POS;     // celula de sus: sus dupa PRIMUL tip
 
         switch (s) {
             case S1_SIMPLE:
-                a.driveTo(AutoConfig.SHOOT_BOTTOM).shoot(close)
+                a.driveTo(AutoConfig.SHOOT_BOTTOM).shoot(close)                                  // preload -> tip 1
                         .collect(AutoConfig.FLOWER_LEFT_APPROACH, AutoConfig.FLOWER_LEFT_COLLECT)
                         .park(AutoConfig.PARK);
                 break;
 
             case S2_WAIT:
+                // presupune ca partenerul a facut deja primul tip pana la t -> celula de sus e sus
                 a.waitUntil(waitT)
                         .driveTo(AutoConfig.SHOOT_TOP).shoot(far)
                         .collect(AutoConfig.FLOWER_TOP_APPROACH, AutoConfig.FLOWER_TOP_COLLECT)
@@ -117,20 +119,20 @@ public class AutoBiobuzz extends LinearOpMode {
                 break;
 
             case S3_BOTTOM:
-                a.driveTo(AutoConfig.SHOOT_BOTTOM).shoot(close)
-                        .collect(AutoConfig.FLOWER_LEFT_APPROACH, AutoConfig.FLOWER_LEFT_COLLECT)
-                        .driveTo(AutoConfig.SHOOT_LEFT).shoot(close)
-                        .collect(AutoConfig.FLOWER_TOP_APPROACH, AutoConfig.FLOWER_TOP_COLLECT)
-                        .driveTo(AutoConfig.SHOOT_TOP).shoot(far)
-                        .park(AutoConfig.PARK);
+                a.driveTo(AutoConfig.SHOOT_BOTTOM).shoot(close)                                  // 1: 7 in in fata -> tip 1
+                        .collect(AutoConfig.FLOWER_LEFT_APPROACH, AutoConfig.FLOWER_LEFT_COLLECT)  // 2
+                        .driveTo(AutoConfig.SHOOT_HIGH).shoot(far)                               // 3-4: celula de sus e acum sus
+                        .collect(AutoConfig.FLOWER_TOP_APPROACH, AutoConfig.FLOWER_TOP_COLLECT)    // 5
+                        .driveTo(AutoConfig.SHOOT_HIGH).shoot(far)                               // 7: ~8 polen -> tip 2
+                        .park(AutoConfig.PARK);                                                  // 6
                 break;
 
             case S3_TOP:
-                a.driveTo(AutoConfig.SHOOT_TOP).shoot(far)
+                a.driveTo(AutoConfig.SHOOT_TOP).shoot(close)                                     // preload in celula de jos -> tip 1
                         .collect(AutoConfig.FLOWER_TOP_APPROACH, AutoConfig.FLOWER_TOP_COLLECT)
-                        .driveTo(AutoConfig.SHOOT_TOP).shoot(far)
+                        .driveTo(AutoConfig.SHOOT_HIGH).shoot(far)
                         .collect(AutoConfig.FLOWER_LEFT_APPROACH, AutoConfig.FLOWER_LEFT_COLLECT)
-                        .driveTo(AutoConfig.SHOOT_LEFT).shoot(close)
+                        .driveTo(AutoConfig.SHOOT_LEFT).shoot(far)                               // -> tip 2
                         .park(AutoConfig.PARK);
                 break;
         }

@@ -19,7 +19,7 @@ public class Storage {
     private final Debouncer atPollen1 = new Debouncer(
             StorageConfig.PRESENT_CONFIRM_SECONDS, StorageConfig.POLLEN1_ABSENT_SECONDS);
     private final ColorSlot[] pollen;   // [0] = polen 2, [1] = polen 3, [2] = polen 4 (langa flywheel)
-    private final ColorSlot[] box;      // cutia de nectar: [0] = N1, [1] = N2
+    private final ColorSlot[] box;      // cutia de nectar: [0] = N1, [1] = N2 (gol daca USE_NECTAR_SENSORS = false)
     private double intakeDistCm = Double.NaN, pollen1DistCm = Double.NaN;
 
     public Storage(HardwareMap hw) {
@@ -28,9 +28,14 @@ public class Storage {
         pollen = new ColorSlot[StorageConfig.POLLEN_COLOR_NAMES.length];
         for (int i = 0; i < pollen.length; i++)
             pollen[i] = new ColorSlot(hw, StorageConfig.POLLEN_COLOR_NAMES[i], false);   // doar prezenta
-        box = new ColorSlot[StorageConfig.NECTAR_NAMES.length];
-        for (int i = 0; i < box.length; i++)
-            box[i] = new ColorSlot(hw, StorageConfig.NECTAR_NAMES[i], true);             // si culoarea
+
+        if (StorageConfig.USE_NECTAR_SENSORS) {
+            box = new ColorSlot[StorageConfig.NECTAR_NAMES.length];
+            for (int i = 0; i < box.length; i++)
+                box[i] = new ColorSlot(hw, StorageConfig.NECTAR_NAMES[i], true);         // si culoarea
+        } else {
+            box = new ColorSlot[0];
+        }
     }
 
     public void read() {
@@ -73,6 +78,7 @@ public class Storage {
         t.addData("Polen 1 (dist)", "%s  %.1f cm", atPollen1.get() ? "POLEN" : "gol", pollen1DistCm);
         for (int i = 0; i < pollen.length; i++) t.addData("Polen " + POLLEN_LABELS[i], pollen[i].describe());
         for (int i = 0; i < box.length; i++)    t.addData("Cutie " + NECTAR_LABELS[i], box[i].describe());
+        if (box.length == 0) t.addLine("Cutie: senzori dezactivati (USE_NECTAR_SENSORS = false)");
         t.addData("Numar", "polen %d  cutie %d  intake %d  =>  %d / %d",
                 pollenCount(), boxCount(), parkedAtIntake() ? 1 : 0, heldCount(), StorageConfig.MAX_CONTROLLED);
     }

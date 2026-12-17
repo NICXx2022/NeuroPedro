@@ -12,7 +12,7 @@ public class StorageConfig {
     public static final String   POLLEN1_DIST_NAME  = "pollen1";          // distance, imediat dupa gate
     public static final String[] POLLEN_COLOR_NAMES = { "pollen2", "pollen3", "pollen4" };  // dupa sortare, spre flywheel
     public static final String[] NECTAR_NAMES       = { "nectar1", "nectar2" };              // cutia de nectar
-
+    public static final boolean USE_NECTAR_SENSORS = false;   // false = senzorii din cutie nu sunt folositi (nici in configuratie)
     public static final int MAX_CONTROLLED = 4;   // G407
 
     // ---------------- prezenta (TODO: calibreaza cu "Test Senzori")
