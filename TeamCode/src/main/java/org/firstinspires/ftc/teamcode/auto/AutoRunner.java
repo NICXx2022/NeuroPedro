@@ -182,6 +182,7 @@ public class AutoRunner {
 
     private void stopMechanisms() {
         feed(false);
+        if (robot.shooterGate != null) robot.shooterGate.close();
         if (robot.ramp != null) robot.ramp.stow();
     }
 
@@ -216,6 +217,7 @@ public class AutoRunner {
         public void start() {
             feeding = false;
             robot.shotController.setTarget(hive);   // tureta + viteza flywheel-ului pt cosul asta
+            if (robot.shooterGate != null) robot.shooterGate.open();
         }
         public boolean update() {
             if (!feeding) {
@@ -231,6 +233,7 @@ public class AutoRunner {
             }
             if (feedTimer.seconds() >= AutoConfig.SHOT_FEED_SECONDS) {
                 feed(false);
+                if (robot.shooterGate != null) robot.shooterGate.close();
                 aimAtNextShot(index);   // tureta pleaca deja spre urmatoarea tinta
                 return true;
             }

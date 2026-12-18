@@ -1,167 +1,178 @@
-/*package org.firstinspires.ftc.teamcode.opmodes;
+package org.firstinspires.ftc.teamcode.opmodes;
 
+import com.pedropathing.math.Pose;
+import com.pedropathing.math.Vector2D;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.PoseStorage;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.config.RobotConfig;
-import org.firstinspires.ftc.teamcode.subsystems.Intake;
+import org.firstinspires.ftc.teamcode.auto.AutoRunner;
+import org.firstinspires.ftc.teamcode.config.AutoConfig;
+import org.firstinspires.ftc.teamcode.config.ControllerConfig;
+import org.firstinspires.ftc.teamcode.config.ControllerConfig.ACTION;
+import org.firstinspires.ftc.teamcode.config.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.subsystemCofigs.DriveConfig;
+import org.firstinspires.ftc.teamcode.utility.GamepadEx;
 
 /**
- - TeleOp BIOBUZZ. Controler: gamepad1.
- *
- -   Stick stanga    = deplasare   | Stick dreapta (stanga/dreapta) = rotatie
- -   SHARE           apasa       = switch Field-Centric / Robot-Centric
- -   OPTIONS         apasa       = seteaza directia curenta a robotului ca "inainte" pt Field-Centric
- -   (patrat)        apasa       = tinta 1 (stup jos), auto-aim blocat (apasa din nou = oprit)
- -   (cerc)          apasa       = tinta 2 (stup sus), auto-aim blocat (apasa din nou = oprit)
- -   (triunghi)      apasa       = rampa floare: coboara / ridica
- -   (X)             tine        = EVACUARE intake
- -   R1              apasa       = TRAGE (secventa automata; apasa din nou = anuleaza)
- -   R2              tine        = TRANSFER asistenta spre tureta
- -   L1              apasa       = toggle viteza drive 40% (Slow Mode) / 100%
- -   L2              tine        = INTAKE
- -   D-pad Sus/Jos   apasa       = +/- 100 ticks/s viteza flywheel
- -   D-pad Dr/St     apasa       = +/- 25 ticks/s viteza flywheel (reglaj fin)
- *//*
-@com.qualcomm.robotcore.eventloop.opmode.TeleOp(name = "TeleOp BIOBUZZ", group = "TeleOp")
+ * TeleOp BIOBUZZ. Butoanele vin din ControllerConfig.ACTION_BINDINGS.
+ *   Stick-uri        = drive (fata / strafe / rotire)
+ *   L2 tinut         = intake (se opreste singur la 4; gate-ul de la intake se inchide)
+ *   R2 tinut         = transfer spre tureta (trage, daca gate-ul turetei e deschis)
+ *   X tinut          = scoate tot (intake + transfer invers)
+ *   Patrat           = tinteste cosul de JOS si deschide gate-ul turetei (din nou = opreste, gate inchis)
+ *   Cerc             = tinteste cosul de SUS si deschide gate-ul turetei (din nou = opreste, gate inchis)
+ *   Triunghi         = rampa de la floare: coboara / ridica
+ *   L1               = viteza normala / 40%
+ *   SHARE            = field-centric / robot-centric
+ *   OPTIONS          = directia in care e intors robotul acum devine "inainte"
+ *   INIT: D-pad st / dr = ROSU / ALBASTRU
+ */
+@TeleOp(name = "TeleOp BIOBUZZ", group = "TeleOp")
 public class TeleOpBiobuzz extends LinearOpMode {
+    private enum Target { NONE, LOW, HIGH }
 
     private Robot robot;
-    private Gamepad g1;
-    private int target = 0;                 // 0 = tinta 1 (patrat), 1 = tinta 2 (cerc)
-    private boolean aimLatched = false;
+    private GamepadEx pad;
+
+    private boolean pressed(ACTION a)    { return pad.isPressed(ControllerConfig.ACTION_BINDINGS.get(a)); }
+    private boolean wasPressed(ACTION a) { return pad.wasPressed(ControllerConfig.ACTION_BINDINGS.get(a)); }
+    private double analog(ACTION a)      { return pad.getAnalogVal(ControllerConfig.ACTION_BINDINGS.get(a)); }
+
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap, telemetry);
-        g1 = gamepad1;
+        pad = new GamepadEx(gamepad1);
 
-        robot.shot.setTarget(RobotConfig.TARGET_X[target], RobotConfig.TARGET_Y[target]);
+        boolean blue = false;
+        Pose fromAuto = PoseStorage.take();   // pozitia de la finalul autonomiei (null daca n-a rulat)
+        Pose startPose = null;
+        boolean poseApplied = false;
+        boolean changed = true;
 
+        // ================================================================ INIT
         while (opModeInInit()) {
-            addInitTelemetry();
-            robot.localizer.update();
-        }
+            if (gamepad1.dpadLeftWasPressed())  { blue = false; changed = true; }
+            if (gamepad1.dpadRightWasPressed()) { blue = true;  changed = true; }
+            if (changed) {
+                if (fromAuto != null) {
+                    startPose = fromAuto;
+                } else {
+                    startPose = new AutoRunner(robot, blue).pose(AutoConfig.START_BOTTOM);
+                    poseApplied = false;
+                }
+                changed = false;
+            }
 
+            robot.localizer.update();
+            // pozitia se pune doar dupa ce Pinpoint-ul e READY, altfel se pierde
+            if (!poseApplied && robot.localizer.isAvailable()) {
+                robot.localizer.setPose(startPose);
+                poseApplied = true;
+            }
+
+            telemetry.addData("Alianta (D-pad st/dr)", blue ? "ALBASTRU" : "ROSU");
+            telemetry.addData("Pozitie de start", fromAuto != null ? "de la AUTONOMIE"
+                    : "presupusa: START_BOTTOM (pune robotul acolo!)");
+            telemetry.addData("Pinpoint", robot.localizer.status());
+            telemetry.addData("Pozitie aplicata", poseApplied ? "DA" : "astept READY...");
+            telemetry.addData("Tureta", "%.1f°", robot.shotController.turretAngle());
+            telemetry.update();
+        }
         if (isStopRequested()) return;
 
+        // daca s-a dat PLAY inainte ca Pinpoint-ul sa fie gata
+        ElapsedTime wait = new ElapsedTime();
+        while (opModeIsActive() && !poseApplied && wait.seconds() < 1.0) {
+            robot.localizer.update();
+            if (robot.localizer.isAvailable()) {
+                robot.localizer.setPose(startPose);
+                poseApplied = true;
+            }
+        }
+
+        // DriveController trece pe robot-centric daca Pinpoint-ul nu era gata cand s-a construit: il readucem
+        if (DriveConfig.MODE.DEFAULT == DriveConfig.Mode.MODE.FIELD_CENTRIC
+                && robot.localizer.isAvailable() && robot.driver.isRobotCentric()) {
+            robot.driver.switchDriveMode();
+        }
+
+        robot.intakeCtl.setAlliance(blue);
+        // cele doua celule ale hive-ului nostru; "jos" / "sus" dupa Y pe teren (merge la ambele aliante)
+        AutoRunner mirror = new AutoRunner(robot, blue);
+        Vector2D a = mirror.hive(FieldConfig.CLOSE_HIVE_POS);
+        Vector2D b = mirror.hive(FieldConfig.FAR_HIVE_POS);
+        Vector2D lowHive  = a.y() <= b.y() ? a : b;   // patrat
+        Vector2D highHive = a.y() <= b.y() ? b : a;   // cerc
+
+        Target target = Target.NONE;
+        robot.shooterGate.close();
+        pad.resetEdgeDetection();
+        boolean wasFull = false;
+        ElapsedTime loop = new ElapsedTime();
+
+        // ================================================================ MECI
         while (opModeIsActive()) {
+            double ms = loop.milliseconds();
+            loop.reset();
 
-            // ---------- switch Field-Centric / Robot-Centric (SHARE) ----------
-            if (g1.shareWasPressed()) {
+            // ---------------- drive
+            if (wasPressed(ACTION.SWITCH_DRIVE_MODE)) {
                 robot.driver.switchDriveMode();
-                g1.rumbleBlips(robot.driver.isFieldCentric() ? 2 : 1);
+                gamepad1.rumbleBlips(robot.driver.isFieldCentric() ? 2 : 1);
             }
-            // ---------- reset directie "inainte" pt Field-Centric (OPTIONS) ----------
-            if (g1.optionsWasPressed() && robot.localizer.isAvailable()) {
+            if (wasPressed(ACTION.RESET_FIELD_CENTRIC_ZERO_HEADING)) {
                 robot.driver.resetFieldCentricZeroHeading();
-                g1.rumbleBlips(1);
+                gamepad1.rumbleBlips(1);
             }
-            // ---------- toggle Slow Mode 40% (L1) ----------
-            if (g1.leftBumperWasPressed()) {
+            if (wasPressed(ACTION.SWITCH_SPEED_MODE)) {
                 robot.driver.switchSpeedLevel();
-                g1.rumbleBlips(robot.driver.isInSlowMode() ? 1 : 2);
+                gamepad1.rumbleBlips(robot.driver.isInSlowMode() ? 1 : 2);
             }
+            // conventia Pedro: inainte +, strafe + = stanga, rotire + = trigonometric
+            robot.driver.update(-analog(ACTION.DRIVE_FORWARD), -analog(ACTION.DRIVE_STRAFE), -analog(ACTION.DRIVE_TURN));
 
-            // ---------- EVACUARE (X) / INTAKE (L2) / TRANSFER spre tureta (R2) ----------
-            if (g1.cross) {
-                robot.shot.cancel();
-                robot.intake.eject();
-            } else {
-                if (g1.left_trigger >= 0.05)
-                    robot.intake.in();
-                else
-                    robot.intake.turnOff();
+            // ---------------- tinta: patrat = jos, cerc = sus, aceeasi tasta din nou = opreste
+            Target before = target;
+            if (wasPressed(ACTION.TARGET_LOW_HIVE))  target = (target == Target.LOW)  ? Target.NONE : Target.LOW;
+            if (wasPressed(ACTION.TARGET_HIGH_HIVE)) target = (target == Target.HIGH) ? Target.NONE : Target.HIGH;
+            if (target != before) {
+                if (target == Target.LOW)  { robot.shotController.setTarget(lowHive);  gamepad1.rumbleBlips(1); }
+                if (target == Target.HIGH) { robot.shotController.setTarget(highHive); gamepad1.rumbleBlips(2); }
+                if (target == Target.NONE) gamepad1.rumble(150);
             }
-            robot.transfer.setReversing(false);
-            robot.setAssistRequested(g1.right_trigger >= 0.05 && !g1.cross);
+            // gate-ul turetei: deschis DOAR cat se tinteste un cos
+            robot.shooterGate.set(target != Target.NONE);
 
-            // ---------- rampa (triunghi) ----------
-            if (g1.triangleWasPressed()) robot.ramp.toggle();
+            // ---------------- rampa de la floare
+            if (wasPressed(ACTION.SWITCH_FLOWER_RAMP) && robot.ramp != null) robot.ramp.toggle();
 
-            // ---------- reglaj viteza flywheel (D-pad) ----------
-            if (g1.dpadUpWasPressed()) robot.shot.adjustVelocityOffset(100.0);
-            if (g1.dpadDownWasPressed()) robot.shot.adjustVelocityOffset(-100.0);
-            if (g1.dpadRightWasPressed()) robot.shot.adjustVelocityOffset(25.0);
-            if (g1.dpadLeftWasPressed()) robot.shot.adjustVelocityOffset(-25.0);
+            // ---------------- intake (L2) / transfer (R2) / scoate tot (X): prin state machine
+            boolean eject = pressed(ACTION.EJECT);
+            robot.intakeCtl.requestEject(eject);
+            robot.intakeCtl.requestIntake(pressed(ACTION.INTAKE) && !eject);
+            robot.intakeCtl.setFeeding(pressed(ACTION.TRANSFER) && !eject);
 
-            // ---------- tinta (patrat = 1, cerc = 2, toggle) ----------
-            int pick = -1;
-            if (g1.squareWasPressed()) pick = 0;
-            if (g1.circleWasPressed()) pick = 1;
-            if (pick >= 0) {
-                if (aimLatched && target == pick) {
-                    aimLatched = false;                     // apasat din nou = oprit
-                } else {
-                    target = pick;
-                    aimLatched = true;
-                    robot.shot.setTarget(RobotConfig.TARGET_X[target], RobotConfig.TARGET_Y[target]);
-                }
-                gamepad1.rumbleBlips(aimLatched ? target + 1 : 0);
-            }
-            robot.shot.setTracking(aimLatched);
-            robot.shot.setPreSpin(aimLatched);              // flywheel pornit cat tinta e blocata
+            // vibreaza cand s-a umplut (4/4)
+            boolean full = robot.intakeCtl.isFull();
+            if (full && !wasFull) gamepad1.rumbleBlips(3);
+            wasFull = full;
 
-            // ---------- tragere (R1) ----------
-            if (g1.rightBumperWasPressed()) {
-                if (robot.shot.isActive()) robot.shot.cancel();
-                else robot.shot.request();
-            }
+            // ---------------- telemetrie (se trimite in robot.update(), prin Robot.debug)
+            telemetry.addData("Alianta", blue ? "ALBASTRU" : "ROSU");
+            telemetry.addData("Tinta (patrat/cerc)", target == Target.NONE ? "niciuna - gate tureta INCHIS"
+                    : target == Target.LOW ? "cos JOS - gate tureta deschis" : "cos SUS - gate tureta deschis");
+            telemetry.addData("Drive (SHARE)", robot.driver.isFieldCentric() ? "FIELD-CENTRIC" : "ROBOT-CENTRIC");
+            telemetry.addData("Viteza (L1)", robot.driver.isInSlowMode() ? "SLOW 40%" : "NORMAL");
+            robot.intakeCtl.addTelemetry(telemetry);
+            robot.shotController.addTelemetry(telemetry);
+            Pose p = robot.localizer.pose();
+            telemetry.addData("Pozitie", "X %.1f  Y %.1f  H %.1f°", p.x(), p.y(), Math.toDegrees(p.heading()));
+            telemetry.addData("Bucla", "%.0f ms", ms);
 
-            robot.setGateOpenRequested(aimLatched);
-            robot.update();
-
-            // ---------- DRIVE (Field-Centric sau Robot-Centric) ----------
-            if (robot.shot.controllingTurn())
-                robot.driver.update(-g1.left_stick_y, g1.left_stick_x, robot.shot.turnPower());
-            else
-                robot.driver.update(-g1.left_stick_y, g1.left_stick_x, g1.right_stick_x);
-
-            addActiveTelemetry();
+            robot.update();   // senzori, state machine, tureta, flywheel, Pedro + trimite telemetria
         }
     }
-
-    private void addInitTelemetry()
-    {
-        telemetry.addData("Pinpoint", robot.localizer.status());
-        if (robot.localizer.isAvailable()) {
-            telemetry.addData("Poziție start", "X:%.1f in  Y:%.1f in  H:%.1f°",
-                    robot.localizer.x(), robot.localizer.y(), robot.localizer.pose().heading());
-        }
-        telemetry.update();
-    }
-
-    private void addActiveTelemetry()
-    {
-        if (!robot.localizer.isAvailable()) {
-            telemetry.addLine("! Pinpoint lipsă - Robot-Centric, fără auto-aim");
-        }
-        if (!RobotConfig.SHOT_TABLE_CALIBRATED) {
-            telemetry.addLine("! ShotTable NEMĂSURAT - valori de umplutură");
-        }
-
-        robot.driver.addTelemetry();
-
-        telemetry.addData("--- TRAGERE (R1) ---", "");
-        telemetry.addData("Stare", robot.shot.state());
-        telemetry.addData("Țintă", "#%d   distanță %.1f in   eroare unghi %.1f°",
-                target + 1, robot.shot.distance(), robot.shot.aimError());
-        telemetry.addData("Gata?", "aim:%s  flywheel:%s",
-                robot.shot.isAimed() ? "DA" : "nu",
-                robot.shot.flywheelReady() ? "DA" : "nu");
-        telemetry.addData("Ultimul rezultat", robot.shot.lastResult());
-        telemetry.addData("Tinta blocata", aimLatched ? "DA" : "nu");
-        telemetry.addData("--- SISTEME ---", "");
-        telemetry.addData("Intake", robot.intake.state());
-        telemetry.addData("Transfer", robot.transfer.state());
-        telemetry.addData("Rampă (Triunghi)", "%s (%.2f)", robot.ramp.state(), robot.ramp.position());
-        telemetry.addData("Flywheel", "%s   țintă %.0f (offset %+.0f)   reală %.0f ticks/s",
-                robot.flywheel.state(), robot.shot.targetVelocity(), robot.shot.velocityOffset(), robot.flywheel.velocity());
-
-        if (robot.localizer.isAvailable()) {
-            telemetry.addData("Poziție", "X:%.1f in  Y:%.1f in  H:%.1f°",
-                    robot.localizer.x(), robot.localizer.y(), robot.localizer.heading());
-        }
-        telemetry.update();
-    }
-}*/
+}

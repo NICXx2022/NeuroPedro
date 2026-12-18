@@ -14,9 +14,11 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerRamp;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.PinpointLocalizerEx;
+import org.firstinspires.ftc.teamcode.subsystems.ShooterGate;
 import org.firstinspires.ftc.teamcode.subsystems.Stopper;
 import org.firstinspires.ftc.teamcode.subsystems.Storage;
 import org.firstinspires.ftc.teamcode.subsystems.Transfer;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeArm;
 
 /** Aduna toate sistemele robotului. update() se apeleaza o data pe bucla (TeleOp si Autonomie). */
 public class Robot {
@@ -24,18 +26,18 @@ public class Robot {
     public Follower follower;
     public DriveController driver;
     public ShotController shotController;
+    public ShooterGate shooterGate;   // gate-ul de dinaintea turetei: deschis doar cand se tinteste un cos
+    public IntakeArm intakeArm;   // bratul de deasupra transferului, mereu jos
     public FlowerRamp ramp;
     public static MultipleTelemetry debug;
 
-    // intake + gate + transfer + senzori: comandate DOAR prin intakeCtl (state machine-ul)
+    // intake + gate de la intake + transfer + senzori: comandate DOAR prin intakeCtl (state machine-ul)
     public Intake intake;
     public Stopper stopper;    // gate-ul de dupa intake
     public Transfer transfer;
     public Storage storage;
     public IntakeController intakeCtl;
 
-    private boolean assistRequested = false;   // transfer spre tureta cat e tinut R2
-    private boolean gateOpenRequested = false; // gate deschis din TeleOp (patrat / cerc)
 
     public Robot(HardwareMap hw, Telemetry telemetry) {
         for (LynxModule hub : hw.getAll(LynxModule.class)) {
@@ -46,6 +48,7 @@ public class Robot {
         follower = Constants.create(hw);
         localizer = (PinpointLocalizerEx) follower.localizer;
         shotController = new ShotController(hw, localizer);
+        shooterGate    = new ShooterGate(hw);
 
         ramp      = new FlowerRamp(hw);
         intake    = new Intake(hw);
@@ -53,20 +56,15 @@ public class Robot {
         transfer  = new Transfer(hw);
         storage   = new Storage(hw);
         intakeCtl = new IntakeController(intake, transfer, stopper, storage);
+        intakeArm = new IntakeArm(hw);   // se pune jos si ramane acolo
 
         driver    = new DriveController(localizer, follower);
     }
 
-    /** Apeleaza din TeleOp inainte de update(). true = transferul duce bilele spre tureta. */
-    public void setAssistRequested(boolean on) { assistRequested = on; }
-
-    /** Apeleaza din TeleOp inainte de update(). true = deschide gate-ul (stopper). */
-    public void setGateOpenRequested(boolean on) { gateOpenRequested = on; }
-
     public void update() {
         follower.update();                          // Pinpoint + Pedro, PRIMUL
         if (storage != null)   storage.read();      // senzorii, inainte de state machine
-        if (intakeCtl != null) intakeCtl.update();  // singurul care comanda intake-ul, gate-ul si transferul
+        if (intakeCtl != null) intakeCtl.update();  // singurul care comanda intake-ul, gate-ul de la intake si transferul
         if (ramp != null)      ramp.update();       // rampa se misca lin doar daca e actualizata
         shotController.update();                    // tureta + flywheel
         debug.update();

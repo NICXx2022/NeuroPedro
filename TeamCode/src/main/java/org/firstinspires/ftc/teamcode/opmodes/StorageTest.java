@@ -9,6 +9,7 @@
     import org.firstinspires.ftc.teamcode.subsystems.Stopper;
     import org.firstinspires.ftc.teamcode.subsystems.Storage;
     import org.firstinspires.ftc.teamcode.subsystems.Transfer;
+    import org.firstinspires.ftc.teamcode.subsystems.IntakeArm;
 
     /**
      * Test senzori + state machine intake / gate / transfer.
@@ -23,6 +24,7 @@
             Stopper gate = new Stopper(hardwareMap);
             Transfer transfer = new Transfer(hardwareMap);
             Storage storage = new Storage(hardwareMap);
+            new IntakeArm(hardwareMap);   // bratul jos, ca in meci
             IntakeController ctl = new IntakeController(intake, transfer, gate, storage);
             boolean blue = false;
             ElapsedTime loop = new ElapsedTime();

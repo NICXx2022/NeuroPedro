@@ -10,14 +10,14 @@ import org.firstinspires.ftc.teamcode.subsystems.Storage;
 import org.firstinspires.ftc.teamcode.subsystems.Transfer;
 
 /**
- * State machine intake + gate + transfer, pe baza senzorilor din Storage.
- * GATE: deschis mereu cat sunt sub 4 elemente inauntru; inchis doar la 4 (G407).
+ * State machine intake + gate de la intake + transfer, pe baza senzorilor din Storage.
+ * GATE: deschis mereu cat sunt sub 4 elemente inauntru; inchis la 4 (G407).
  *   IDLE         - intake + transfer oprite
- *   INTAKING     - intake + transfer inainte
- *   FULL         - 4 elemente inauntru => gate inchis, oprit, cererile ignorate
- *   FEEDING      - se trage: transfer inainte; intake doar daca mai e loc
+ *   INTAKING     - intake + transfer inainte (L2)
+ *   FULL         - 4 elemente: gate inchis; intake INVERS FULL_SPIT_SECONDS (3 s), apoi oprit
+ *   FEEDING      - transfer spre tureta (R2); intake doar daca e tinut si L2 si mai e loc
  *   EJECT_OUT    - plin si un element sta la gura intake-ului: gate inchis, intake invers
- *   EJECT_MANUAL - gate deschis, tot invers cat tine soferul
+ *   EJECT_MANUAL - gate deschis, intake + transfer invers cat tine soferul (X)
  * Prioritate: eject manual > al 5-lea element > tragere > FULL > intake.
  */
 public class IntakeController {
@@ -38,6 +38,7 @@ public class IntakeController {
     private double stateStart = 0.0, pauseUntil = 0.0;
     private boolean wasFull = false;
     private double fullSince = 0.0;
+    private double spitUntil = 0.0;    // pana cand da intake-ul invers dupa ce s-a umplut
     private int ejectCount = 0;
     private String lastEvent = "-";
 
@@ -52,7 +53,7 @@ public class IntakeController {
     public void setAlliance(boolean blue) { blueAlliance = blue; }
     public void requestIntake(boolean on) { wantIntake = on; }
     public void requestEject(boolean on)  { wantEject = on; }
-    /** Cat se trage: transferul duce bilele in flywheel. */
+    /** Cat se trage: transferul duce bilele spre tureta. */
     public void setFeeding(boolean on)    { feeding = on; }
 
     /** O data pe bucla, DUPA storage.read(). */
@@ -61,8 +62,13 @@ public class IntakeController {
         double t = now - stateStart;
 
         boolean full = storage.insideCount() >= MAX;
-        if (full && !wasFull) fullSince = now;
+        if (full && !wasFull) {                     // tocmai s-a umplut
+            fullSince = now;
+            spitUntil = now + StorageConfig.FULL_SPIT_SECONDS;
+            lastEvent = "plin (4) -> intake invers " + StorageConfig.FULL_SPIT_SECONDS + " s";
+        }
         wasFull = full;
+        boolean spitting = full && now < spitUntil;
         boolean at = storage.atIntake();
 
         // 1. eject in curs
@@ -92,8 +98,8 @@ public class IntakeController {
             startEject(State.EJECT_MANUAL, "eject manual", now);
             return;
         }
-        // al 5-lea: plin de ceva timp si totusi ceva sta la gura intake-ului (in fata gate-ului inchis)
-        if (full && at && now - fullSince >= StorageConfig.FIFTH_CONFIRM_SECONDS) {
+        // al 5-lea: dupa cele 3 s de la umplere, tot sta ceva la gura intake-ului
+        if (full && at && !spitting && now - fullSince >= StorageConfig.FIFTH_CONFIRM_SECONDS) {
             startEject(State.EJECT_OUT, "plin + element la intake -> afara", now);
             return;
         }
@@ -104,11 +110,12 @@ public class IntakeController {
         else if (wantIntake && now >= pauseUntil)   setState(State.INTAKING, now);
         else                                        setState(State.IDLE, now);
 
-        // gate: deschis cat mai e loc, inchis la 4
+        int intakeWhenFull = spitting ? -1 : 0;     // la 4: invers 3 s, apoi oprit
         switch (state) {
-            case INTAKING: output(1, 1, !full);             break;
-            case FEEDING:  output(full ? 0 : 1, 1, !full);  break;   // intra altele doar daca mai e loc
-            default:       output(0, 0, !full);             break;   // IDLE: deschis, FULL: inchis
+            case INTAKING: output(1, 1, true);                                              break;
+            case FEEDING:  output(full ? intakeWhenFull : (wantIntake ? 1 : 0), 1, !full);  break;
+            case FULL:     output(intakeWhenFull, 0, false);                                break;
+            default:       output(0, 0, !full);                                             break;   // IDLE: gate deschis
         }
     }
 
@@ -143,9 +150,12 @@ public class IntakeController {
     public int ejectCount()     { return ejectCount; }
 
     public void addTelemetry(Telemetry t) {
-        t.addData("Intake SM", "%s  (%.1f s)", state, clock.seconds() - stateStart);
+        double now = clock.seconds();
+        String extra = (state == State.FULL && now < spitUntil)
+                ? String.format("  intake invers inca %.1f s", spitUntil - now) : "";
+        t.addData("Intake SM", "%s  (%.1f s)%s", state, now - stateStart, extra);
         t.addData("Controlate", "%d / %d", storage.heldCount(), MAX);
-        t.addData("Gate", gate == null ? "lipsa" : gate.isOpen() ? "DESCHIS" : "inchis");
+        t.addData("Gate intake", gate == null ? "lipsa" : gate.isOpen() ? "DESCHIS" : "inchis");
         t.addData("Alianta", blueAlliance ? "ALBASTRU" : "ROSU");
         t.addData("Ultimul eveniment", lastEvent);
         if (storage.opponentNectarInBox(blueAlliance))

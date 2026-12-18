@@ -24,6 +24,7 @@ public class StorageConfig {
     public static final double ABSENT_CONFIRM_SECONDS    = 0.15;  // acopera golurile dintre senzori
     public static final double POLLEN1_ABSENT_SECONDS    = 0.05;  // scurt: nectarul trece pe aici si cade in cutie
     public static final double PARKED_SECONDS            = 0.35;  // la intake atat timp => e tinut acolo, nu doar trece
+    public static final double FULL_SPIT_SECONDS = 3.0;   // la 4 elemente: intake invers atat timp, apoi oprit
 
     // ---------------- culoare (doar cutia), HUE in grade 0..360 (TODO: calibreaza)
     public static final int    COLOR_CONFIRM_READS = 2;

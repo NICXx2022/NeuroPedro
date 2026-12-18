@@ -71,8 +71,8 @@ public final class RobotConfig {
     // RAMPA DE LA FLOARE
     // =====================================================================
     public static final boolean RAMP_REVERSED          = false;
-    public static final double  RAMP_STOWED_POS        = 0.0;  // ridicat
-    public static final double  RAMP_DEPLOYED_POS      = 0.5;  // sub bile
+    public static final double  RAMP_STOWED_POS        = 0.46;  // sus
+    public static final double  RAMP_DEPLOYED_POS      = 0.17;  // jos, sub bile
     public static final double  RAMP_SPEED_PER_SECOND  = 2.0;
     public static final boolean RAMP_STOW_ON_SHOT      = false; // ridica la tragere
 

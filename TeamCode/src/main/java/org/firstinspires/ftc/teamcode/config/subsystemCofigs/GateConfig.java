@@ -25,10 +25,10 @@ public class GateConfig {
         public String name() { return name; }
     }
     public static Map<GATE_STATE, GateState> GATE_STATES = new HashMap<>();
-    // TODO: fix gate positions
+
     static {
-        GATE_STATES.put(GATE_STATE.CLOSED, new GateState(GATE_STATE.CLOSED, 0.62, "CLOSED"));
-        GATE_STATES.put(GATE_STATE.OPEN, new GateState(GATE_STATE.OPEN, 0.49, "OPEN"));
+        GATE_STATES.put(GATE_STATE.CLOSED, new GateState(GATE_STATE.CLOSED, 0.57, "CLOSED"));
+        GATE_STATES.put(GATE_STATE.OPEN,   new GateState(GATE_STATE.OPEN,   0.49, "OPEN"));
     }
 
     public static final Servo.Direction GATE_DIR = Servo.Direction.FORWARD;
