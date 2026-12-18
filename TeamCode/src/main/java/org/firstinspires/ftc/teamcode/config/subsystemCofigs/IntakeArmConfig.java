@@ -6,6 +6,6 @@ import com.qualcomm.robotcore.hardware.Servo;
 public class IntakeArmConfig {
     public static final String NAME = "intakeArm";           // TODO: numele real din configuratia hardware
     public static final Servo.Direction DIR = Servo.Direction.FORWARD;
-    public static final double DOWN_POS = 0.5;
+    public static final double DOWN_POS = 0.37;
     public static final double UP_POS   = 0.5;
 }

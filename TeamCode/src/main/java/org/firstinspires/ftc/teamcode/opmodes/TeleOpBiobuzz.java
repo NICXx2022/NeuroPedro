@@ -13,26 +13,33 @@ import org.firstinspires.ftc.teamcode.config.AutoConfig;
 import org.firstinspires.ftc.teamcode.config.ControllerConfig;
 import org.firstinspires.ftc.teamcode.config.ControllerConfig.ACTION;
 import org.firstinspires.ftc.teamcode.config.FieldConfig;
+import org.firstinspires.ftc.teamcode.config.RobotConfig;
 import org.firstinspires.ftc.teamcode.config.subsystemCofigs.DriveConfig;
 import org.firstinspires.ftc.teamcode.utility.GamepadEx;
 
 /**
  * TeleOp BIOBUZZ. Butoanele vin din ControllerConfig.ACTION_BINDINGS.
+ *   INIT: D-pad st / dr = ROSU / ALBASTRU,  D-pad sus / jos = de unde porneste robotul
  *   Stick-uri        = drive (fata / strafe / rotire)
  *   L2 tinut         = intake (se opreste singur la 4; gate-ul de la intake se inchide)
- *   R2 tinut         = transfer spre tureta (trage, daca gate-ul turetei e deschis)
+ *   R2 tinut         = TRAGE: asteapta flywheel-ul la viteza -> deschide gate-ul turetei -> porneste transferul.
+ *                      Lasi R2 = transfer oprit + gate inchis.
  *   X tinut          = scoate tot (intake + transfer invers)
- *   Patrat           = tinteste cosul de JOS si deschide gate-ul turetei (din nou = opreste, gate inchis)
- *   Cerc             = tinteste cosul de SUS si deschide gate-ul turetei (din nou = opreste, gate inchis)
+ *   Patrat           = tureta urmareste cosul de JOS
+ *   Cerc             = tureta urmareste cosul de SUS   (tracking-ul e mereu pornit)
  *   Triunghi         = rampa de la floare: coboara / ridica
  *   L1               = viteza normala / 40%
  *   SHARE            = field-centric / robot-centric
  *   OPTIONS          = directia in care e intors robotul acum devine "inainte"
- *   INIT: D-pad st / dr = ROSU / ALBASTRU
  */
 @TeleOp(name = "TeleOp BIOBUZZ", group = "TeleOp")
 public class TeleOpBiobuzz extends LinearOpMode {
-    private enum Target { NONE, LOW, HIGH }
+    private static final double SPINUP_TIMEOUT_SECONDS = 1.5;   // R2: daca flywheel-ul nu e la viteza dupa atat, trage oricum
+    private static final double GATE_OPEN_SECONDS      = 0.15;  // R2: cat asteapta sa se deschida gate-ul inainte de transfer
+
+    private enum Target { LOW, HIGH }
+    private enum Shot { IDLE, SPINUP, OPENING, FIRING }
+    private enum Start { AUTO, BOTTOM, TOP, CORNER }
 
     private Robot robot;
     private GamepadEx pad;
@@ -41,13 +48,36 @@ public class TeleOpBiobuzz extends LinearOpMode {
     private boolean wasPressed(ACTION a) { return pad.wasPressed(ControllerConfig.ACTION_BINDINGS.get(a)); }
     private double analog(ACTION a)      { return pad.getAnalogVal(ControllerConfig.ACTION_BINDINGS.get(a)); }
 
+    /** Pozitia de start aleasa (coordonatele sunt pt ROSU si se oglindesc pt ALBASTRU). */
+    private Pose startPoseFor(Start s, boolean blue, Pose fromAuto) {
+        AutoRunner m = new AutoRunner(robot, blue);
+        switch (s) {
+            case AUTO:   return fromAuto;
+            case TOP:    return m.pose(AutoConfig.START_TOP);
+            case CORNER: return m.pose(new double[] { RobotConfig.ROBOT_LEN / 2.0, RobotConfig.ROBOT_WIDTH / 2.0, 0.0 });
+            default:     return m.pose(AutoConfig.START_BOTTOM);
+        }
+    }
+
+    private static String startLabel(Start s) {
+        switch (s) {
+            case AUTO:   return "de la AUTONOMIE";
+            case TOP:    return "SUS (START_TOP)";
+            case CORNER: return "COLT (intake spre peretele din fata)";
+            default:     return "JOS (START_BOTTOM)";
+        }
+    }
+
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap, telemetry);
         pad = new GamepadEx(gamepad1);
 
         boolean blue = false;
-        Pose fromAuto = PoseStorage.take();   // pozitia de la finalul autonomiei (null daca n-a rulat)
+        Pose fromAuto = PoseStorage.take();          // pozitia de la finalul autonomiei (null daca n-a rulat)
+        Start[] starts = Start.values();
+        int minSel = fromAuto != null ? 0 : 1;        // AUTO apare doar daca a rulat autonomia
+        int startSel = minSel;
         Pose startPose = null;
         boolean poseApplied = false;
         boolean changed = true;
@@ -56,13 +86,11 @@ public class TeleOpBiobuzz extends LinearOpMode {
         while (opModeInInit()) {
             if (gamepad1.dpadLeftWasPressed())  { blue = false; changed = true; }
             if (gamepad1.dpadRightWasPressed()) { blue = true;  changed = true; }
+            if (gamepad1.dpadUpWasPressed())    { startSel = startSel <= minSel ? starts.length - 1 : startSel - 1; changed = true; }
+            if (gamepad1.dpadDownWasPressed())  { startSel = startSel >= starts.length - 1 ? minSel : startSel + 1; changed = true; }
             if (changed) {
-                if (fromAuto != null) {
-                    startPose = fromAuto;
-                } else {
-                    startPose = new AutoRunner(robot, blue).pose(AutoConfig.START_BOTTOM);
-                    poseApplied = false;
-                }
+                startPose = startPoseFor(starts[startSel], blue, fromAuto);
+                poseApplied = false;
                 changed = false;
             }
 
@@ -74,11 +102,12 @@ public class TeleOpBiobuzz extends LinearOpMode {
             }
 
             telemetry.addData("Alianta (D-pad st/dr)", blue ? "ALBASTRU" : "ROSU");
-            telemetry.addData("Pozitie de start", fromAuto != null ? "de la AUTONOMIE"
-                    : "presupusa: START_BOTTOM (pune robotul acolo!)");
+            telemetry.addData("Start (D-pad sus/jos)", startLabel(starts[startSel]));
+            telemetry.addData("Pune robotul la", "X %.1f  Y %.1f  H %.0f°",
+                    startPose.x(), startPose.y(), Math.toDegrees(startPose.heading()));
             telemetry.addData("Pinpoint", robot.localizer.status());
-            telemetry.addData("Pozitie aplicata", poseApplied ? "DA" : "astept READY...");
-            telemetry.addData("Tureta", "%.1f°", robot.shotController.turretAngle());
+            telemetry.addData("Pozitie aplicata", poseApplied ? "DA" : "astept READY... (nu misca robotul)");
+            telemetry.addData("Tureta", "%.1f°  (trebuie ~0)", robot.shotController.turretAngle());
             telemetry.update();
         }
         if (isStopRequested()) return;
@@ -102,12 +131,18 @@ public class TeleOpBiobuzz extends LinearOpMode {
         robot.intakeCtl.setAlliance(blue);
         // cele doua celule ale hive-ului nostru; "jos" / "sus" dupa Y pe teren (merge la ambele aliante)
         AutoRunner mirror = new AutoRunner(robot, blue);
-        Vector2D a = mirror.hive(FieldConfig.CLOSE_HIVE_POS);
+        Vector2D a = mirror.hive(FieldConfig.CLOSE_HIVE_POS);   // celula care e sus la START
         Vector2D b = mirror.hive(FieldConfig.FAR_HIVE_POS);
         Vector2D lowHive  = a.y() <= b.y() ? a : b;   // patrat
         Vector2D highHive = a.y() <= b.y() ? b : a;   // cerc
 
-        Target target = Target.NONE;
+        // tracking constant: la start, celula care e sus la inceputul meciului
+        Target target = (a == lowHive) ? Target.LOW : Target.HIGH;
+        robot.shotController.setTarget(target == Target.LOW ? lowHive : highHive);
+
+        Shot shot = Shot.IDLE;
+        boolean forced = false;
+        ElapsedTime shotTimer = new ElapsedTime();
         robot.shooterGate.close();
         pad.resetEdgeDetection();
         boolean wasFull = false;
@@ -134,26 +169,52 @@ public class TeleOpBiobuzz extends LinearOpMode {
             // conventia Pedro: inainte +, strafe + = stanga, rotire + = trigonometric
             robot.driver.update(-analog(ACTION.DRIVE_FORWARD), -analog(ACTION.DRIVE_STRAFE), -analog(ACTION.DRIVE_TURN));
 
-            // ---------------- tinta: patrat = jos, cerc = sus, aceeasi tasta din nou = opreste
-            Target before = target;
-            if (wasPressed(ACTION.TARGET_LOW_HIVE))  target = (target == Target.LOW)  ? Target.NONE : Target.LOW;
-            if (wasPressed(ACTION.TARGET_HIGH_HIVE)) target = (target == Target.HIGH) ? Target.NONE : Target.HIGH;
-            if (target != before) {
-                if (target == Target.LOW)  { robot.shotController.setTarget(lowHive);  gamepad1.rumbleBlips(1); }
-                if (target == Target.HIGH) { robot.shotController.setTarget(highHive); gamepad1.rumbleBlips(2); }
-                if (target == Target.NONE) gamepad1.rumble(150);
+            // ---------------- tinta (tracking mereu pornit): patrat = jos, cerc = sus
+            if (wasPressed(ACTION.TARGET_LOW_HIVE) && target != Target.LOW) {
+                target = Target.LOW;
+                robot.shotController.setTarget(lowHive);
+                gamepad1.rumbleBlips(1);
             }
-            // gate-ul turetei: deschis DOAR cat se tinteste un cos
-            robot.shooterGate.set(target != Target.NONE);
+            if (wasPressed(ACTION.TARGET_HIGH_HIVE) && target != Target.HIGH) {
+                target = Target.HIGH;
+                robot.shotController.setTarget(highHive);
+                gamepad1.rumbleBlips(2);
+            }
 
             // ---------------- rampa de la floare
             if (wasPressed(ACTION.SWITCH_FLOWER_RAMP) && robot.ramp != null) robot.ramp.toggle();
 
-            // ---------------- intake (L2) / transfer (R2) / scoate tot (X): prin state machine
+            // ---------------- tragere (R2 tinut): flywheel la viteza -> gate deschis -> transfer
             boolean eject = pressed(ACTION.EJECT);
+            boolean r2 = pressed(ACTION.TRANSFER) && !eject;
+            if (!r2) {
+                shot = Shot.IDLE;
+            } else if (shot == Shot.IDLE) {
+                shot = Shot.SPINUP;
+                shotTimer.reset();
+            }
+            switch (shot) {
+                case SPINUP: {
+                    boolean ready = robot.shotController.flywheelReady();
+                    if (ready || shotTimer.seconds() > SPINUP_TIMEOUT_SECONDS) {
+                        forced = !ready;
+                        shot = Shot.OPENING;
+                        shotTimer.reset();
+                    }
+                    break;
+                }
+                case OPENING:
+                    if (shotTimer.seconds() >= GATE_OPEN_SECONDS) shot = Shot.FIRING;
+                    break;
+                default:
+                    break;
+            }
+            robot.shooterGate.set(shot == Shot.OPENING || shot == Shot.FIRING);
+
+            // ---------------- intake (L2) / transfer (prin R2) / scoate tot (X): prin state machine
             robot.intakeCtl.requestEject(eject);
             robot.intakeCtl.requestIntake(pressed(ACTION.INTAKE) && !eject);
-            robot.intakeCtl.setFeeding(pressed(ACTION.TRANSFER) && !eject);
+            robot.intakeCtl.setFeeding(shot == Shot.FIRING);
 
             // vibreaza cand s-a umplut (4/4)
             boolean full = robot.intakeCtl.isFull();
@@ -162,8 +223,12 @@ public class TeleOpBiobuzz extends LinearOpMode {
 
             // ---------------- telemetrie (se trimite in robot.update(), prin Robot.debug)
             telemetry.addData("Alianta", blue ? "ALBASTRU" : "ROSU");
-            telemetry.addData("Tinta (patrat/cerc)", target == Target.NONE ? "niciuna - gate tureta INCHIS"
-                    : target == Target.LOW ? "cos JOS - gate tureta deschis" : "cos SUS - gate tureta deschis");
+            telemetry.addData("Tinta (patrat/cerc)", target == Target.LOW ? "cos JOS" : "cos SUS");
+            telemetry.addData("Tragere (R2)", shot == Shot.IDLE ? "-"
+                    : shot == Shot.SPINUP ? "astept flywheel-ul..."
+                    : shot == Shot.OPENING ? "deschid gate-ul..."
+                    : (forced ? "TRAGE (FORTAT: flywheel-ul nu era la viteza)" : "TRAGE"));
+            telemetry.addData("Gate tureta", robot.shooterGate.isOpen() ? "DESCHIS" : "inchis");
             telemetry.addData("Drive (SHARE)", robot.driver.isFieldCentric() ? "FIELD-CENTRIC" : "ROBOT-CENTRIC");
             telemetry.addData("Viteza (L1)", robot.driver.isInSlowMode() ? "SLOW 40%" : "NORMAL");
             robot.intakeCtl.addTelemetry(telemetry);

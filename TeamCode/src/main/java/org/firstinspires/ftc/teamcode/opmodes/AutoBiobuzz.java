@@ -27,7 +27,7 @@ public class AutoBiobuzz extends LinearOpMode {
     private enum Scenario {
         S1_SIMPLE("1  - JOS: trage jos, floare stanga, parcare (1 tip)", false),
         S2_WAIT  ("2  - SUS: asteapta t, trage sus, floare sus, trage sus, parcare", true),
-        S3_BOTTOM("3A - JOS: trage jos, floare stanga, trage sus, floare sus, trage sus, parcare (2 tip-uri)", false),
+        S3_BOTTOM("3A - JOS: trage, floare stanga, trage sus, floare sus, trage sus, parcare (2 tip-uri)", false),
         S3_TOP   ("3B - SUS: trage jos, floare sus, trage sus, floare stanga, trage sus, parcare (2 tip-uri)", true);
 
         final String label;
@@ -138,12 +138,13 @@ public class AutoBiobuzz extends LinearOpMode {
                 break;
 
             case S3_BOTTOM:
-                a.driveTo(AutoConfig.SHOOT_BOTTOM).shoot(close)                                  // 1: 7 in in fata -> tip 1
-                        .collect(AutoConfig.FLOWER_LEFT_APPROACH, AutoConfig.FLOWER_LEFT_COLLECT)  // 2
-                        .driveTo(AutoConfig.SHOOT_HIGH).shoot(far)                               // 3-4: celula de sus e acum sus
-                        .collect(AutoConfig.FLOWER_TOP_APPROACH, AutoConfig.FLOWER_TOP_COLLECT)    // 5
-                        .driveTo(AutoConfig.SHOOT_HIGH).shoot(far)                               // 7: ~8 polen -> tip 2
-                        .park(AutoConfig.PARK);                                                  // 6
+                a.driveTo(AutoConfig.SHOOT_BOTTOM).shoot(close)                                    // merge in fata, trage -> tip 1
+                        .collect(AutoConfig.FLOWER_LEFT_APPROACH, AutoConfig.FLOWER_LEFT_COLLECT)    // ia din floarea stanga
+                        .driveTo(AutoConfig.SHOOT_MID)                                             // back off din floare
+                        .driveTo(AutoConfig.SHOOT_2).shoot(far)                                    // shot position 2, trage
+                        .collect(AutoConfig.FLOWER_TOP_APPROACH, AutoConfig.FLOWER_TOP_COLLECT)      // ia din floarea de sus
+                        .driveTo(AutoConfig.SHOOT_HIGH).shoot(far)                                 // iese din floare, trage -> tip 2
+                        .park(AutoConfig.PARK);                                                    // parcheaza
                 break;
 
             case S3_TOP:

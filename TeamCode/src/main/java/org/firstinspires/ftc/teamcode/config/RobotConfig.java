@@ -11,7 +11,7 @@ import java.util.Map;
  */
 public final class RobotConfig {
     public static double ROBOT_LEN = 18.0;
-    public static double ROBOT_WIDTH = 18.0;
+    public static double ROBOT_WIDTH = 21.0;
     public static final String TRANSFER    = "turret";
     public static final String FLOWER_RAMP = "flowerRamp";
     public static final String PINPOINT    = "pinpoint";
